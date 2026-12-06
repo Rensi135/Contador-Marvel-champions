@@ -202,13 +202,27 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .step-group {
       display: inline-flex;
       align-items: center;
       gap: 4px;
+    }
+    .mid-value {
+      min-width: 34px;
+      height: 32px;
+      padding: 0 6px;
+      border-radius: 8px;
+      background: #202028;
+      border: 1px solid #3c3c4c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
     }
     .base-row {
       display: flex;
@@ -243,15 +257,15 @@
       border-radius: 6px;
     }
     .btn-delta {
-      min-width: 36px;
+      min-width: 34px;
       height: 32px;
-      padding: 0 7px;
-      font-size: 0.85rem;
+      padding: 0 6px;
+      font-size: 0.84rem;
       background: #25252e;
       border: 1px solid #383846;
     }
     .btn-delta.plus-clue { background: #2e7d32; border-color: #388e3c; }
-    .btn-delta.plus-clue.soft { background: #255d27; border-color: #2e3232; }
+    .btn-delta.plus-clue.soft { background: #255d27; border-color: #2e7d32; }
     .btn-delta.plus-enemy { background: #c62828; border-color: #d32f2f; }
     .btn-delta.plus-enemy.soft { background: #9e2020; border-color: #b71c1c; }
 
@@ -347,6 +361,7 @@
             <button class="btn-delta" onclick="cambiar('clues', -3)">-3</button>
             <button class="btn-delta" onclick="cambiar('clues', -1)">-1</button>
           </span>
+          <span class="mid-value" id="clues-mid-val">0</span>
           <span class="step-group">
             <button class="btn-delta plus-clue" onclick="cambiar('clues', 1)">+1</button>
             <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 3)">+3</button>
@@ -403,6 +418,7 @@
             <button class="btn-delta" onclick="cambiarVidaEnemigo(-3)">-3</button>
             <button class="btn-delta" onclick="cambiarVidaEnemigo(-1)">-1</button>
           </span>
+          <span class="mid-value" id="enemy-mid-val">-</span>
           <span class="step-group">
             <button class="btn-delta plus-enemy" onclick="cambiarVidaEnemigo(1)">+1</button>
             <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(3)">+3</button>
@@ -541,6 +557,7 @@
       const baseHpInput = document.getElementById('base-enemy-hp-input');
       const currentEl = document.getElementById('enemy-current');
       const maxEl = document.getElementById('enemy-max');
+      const midEl = document.getElementById('enemy-mid-val');
       const barEl = document.getElementById('enemy-bar');
       const scaleDescEl = document.getElementById('enemy-scale-desc');
 
@@ -555,6 +572,7 @@
       if (enemyState.baseHp === null || enemyState.baseHp === undefined) {
         currentEl.textContent = '-';
         maxEl.textContent = '-';
+        midEl.textContent = '-';
         currentEl.style.color = '#888';
         scaleDescEl.textContent = '';
         barEl.style.width = '0%';
@@ -570,6 +588,7 @@
       enemyState.currentHp = hp;
       currentEl.textContent = hp;
       maxEl.textContent = maxHp;
+      midEl.textContent = hp;
       scaleDescEl.textContent = `${enemyState.baseHp} × ${currentPlayers} ${currentPlayers === 1 ? 'jugador' : 'jugadores'}`;
 
       const pct = maxHp > 0
@@ -656,8 +675,10 @@
       document.getElementById('players-count').textContent = currentPlayers;
 
       const cluesCurrentEl = document.getElementById('clues-current');
+      const cluesMidEl = document.getElementById('clues-mid-val');
       const cluesBarEl = document.getElementById('clues-bar');
       cluesCurrentEl.textContent = cluesCurrent;
+      cluesMidEl.textContent = cluesCurrent;
       document.getElementById('clues-max').textContent = cluesMax;
 
       const baseCluesInput = document.getElementById('base-clues-input');
