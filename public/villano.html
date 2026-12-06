@@ -190,8 +190,7 @@
     let globalDatabase = [];
     let selectedPresetKey = '';
 
-    // Máximos manuales locales por índice de tarjeta
-    const manualSchemeMax = {};
+    // Máximo manual local por índice de tarjeta de villano
     const manualVillainMax = {};
 
     function joinCurrentRoom() {
@@ -217,24 +216,6 @@
       window.location.href = 'index.html';
     });
 
-    function renderSchemeBar(idx, currentThreat) {
-      const maxVal = Math.max(1, Number(manualSchemeMax[idx]) || 7);
-      const displayEl = document.getElementById(`sthreat-${idx}`);
-      const barEl = document.getElementById(`sbar-${idx}`);
-      const cardEl = document.getElementById(`card-scheme-${idx}`);
-
-      if (displayEl) {
-        displayEl.innerHTML = `${currentThreat} / <span style="color: #aaa; font-size: 2.2rem;">${maxVal}</span>`;
-      }
-      if (barEl) {
-        const pct = Math.min(100, Math.max(0, Math.round((currentThreat / maxVal) * 100)));
-        barEl.style.width = `${pct}%`;
-      }
-      if (cardEl) {
-        cardEl.classList.toggle('danger', currentThreat >= maxVal);
-      }
-    }
-
     function renderVillainBar(idx, currentHp) {
       const maxVal = Math.max(1, Number(manualVillainMax[idx]) || Math.max(currentHp, 10));
       const displayEl = document.getElementById(`vhp-${idx}`);
@@ -248,14 +229,6 @@
         const pct = Math.min(100, Math.max(0, Math.round((currentHp / maxVal) * 100)));
         barEl.style.width = `${pct}%`;
       }
-    }
-
-    function setManualSchemeMax(idx, val) {
-      const parsed = parseInt(val, 10);
-      if (Number.isNaN(parsed) || parsed < 1) return;
-      manualSchemeMax[idx] = parsed;
-      const currentThreat = parseInt(document.getElementById(`sthreat-${idx}`)?.textContent, 10) || 0;
-      renderSchemeBar(idx, currentThreat);
     }
 
     function setManualVillainMax(idx, val) {
@@ -340,22 +313,21 @@
       const inputP = document.getElementById('players-count');
       if (document.activeElement !== inputP) inputP.value = data.players || 1;
 
-      // Renderizar planes principales
+      const players = Math.max(1, parseInt(data.players, 10) || 1);
+
+      // Renderizar planes principales (umbral escalado por jugadores y barra que se llena)
       const schemesContainer = document.getElementById('schemes');
       const schemes = data.schemes || [];
 
       schemesContainer.innerHTML = '';
       schemes.forEach((s, idx) => {
-        if (manualSchemeMax[idx] === undefined) {
-          manualSchemeMax[idx] = Math.max(1, Number(s.baseThreshold) || 7);
-        }
-
         const currentThreat = Math.max(0, Number(s.current) || 0);
-        const maxVal = Math.max(1, Number(manualSchemeMax[idx]) || 7);
-        const schemePct = Math.min(100, Math.max(0, Math.round((currentThreat / maxVal) * 100)));
+        const baseThreshold = Math.max(1, Number(s.baseThreshold) || 7);
+        const thresholdTotal = Math.max(1, baseThreshold * players);
+        const schemePct = Math.min(100, Math.max(0, Math.round((currentThreat / thresholdTotal) * 100)));
 
         const card = document.createElement('div');
-        card.className = `card threat${currentThreat >= maxVal ? ' danger' : ''}`;
+        card.className = `card threat${currentThreat >= thresholdTotal ? ' danger' : ''}`;
         card.id = `card-scheme-${idx}`;
 
         const schemeTitle = `${s.name || 'Plan Principal'}${s.stage ? ' ' + s.stage : ''}`;
@@ -367,7 +339,7 @@
             onkeydown="if(event.key==='Enter') this.blur()" 
             onchange="updateSchemeName(${idx}, this.value)">
           
-          <div class="hp-display" id="sthreat-${idx}">${currentThreat} / <span style="color: #aaa; font-size: 2.2rem;">${maxVal}</span></div>
+          <div class="hp-display" id="sthreat-${idx}">${currentThreat} / <span style="color: #aaa; font-size: 2.2rem;">${thresholdTotal}</span></div>
 
           <div class="progress-track">
             <div class="progress-fill" id="sbar-${idx}" style="width: ${schemePct}%;"></div>
@@ -384,24 +356,23 @@
 
           <div class="base-controls-row">
             <div class="base-control-item">
-              <span>Máximo Plan</span>
-              <input type="number" class="input-base-hp" id="smax-${idx}" value="${maxVal}" min="1" 
-                onkeydown="if(event.key==='Enter') this.blur()" 
-                oninput="setManualSchemeMax(${idx}, this.value)"
-                onchange="setManualSchemeMax(${idx}, this.value)">
-            </div>
-            <div class="base-control-item">
-              <span>Amenaza Base</span>
+              <span>Amenaza Base / Jugador</span>
               <input type="number" class="input-base-hp" id="sbase-${idx}" value="${s.baseThreat || 1}" min="1" 
                 onkeydown="if(event.key==='Enter') this.blur()" 
                 onchange="updateSchemeBaseThreat(${idx}, this.value)">
+            </div>
+            <div class="base-control-item">
+              <span>Umbral / Jugador</span>
+              <input type="number" class="input-base-hp" id="sthreshold-${idx}" value="${baseThreshold}" min="1" 
+                onkeydown="if(event.key==='Enter') this.blur()" 
+                onchange="updateSchemeThresholdBase(${idx}, this.value)">
             </div>
           </div>
         `;
         schemesContainer.appendChild(card);
       });
 
-      // Renderizar villanos y esbirros con barra inversa manual
+      // Renderizar villanos y esbirros con barra inversa y máximo manual
       const container = document.getElementById('villains');
       const villains = data.villains || [];
 
@@ -454,7 +425,7 @@
                 onchange="setManualVillainMax(${idx}, this.value)">
             </div>
             <div class="base-control-item">
-              <span>HP Base</span>
+              <span>HP Base por Jugador</span>
               <input type="number" class="input-base-hp" id="vbase-${idx}" value="${v.baseHp || 10}" min="1" 
                 onkeydown="if(event.key==='Enter') this.blur()" 
                 onchange="updateBaseHP(${idx}, this.value)">
@@ -503,6 +474,7 @@
     function changeSchemeThreat(index, delta) { socket.emit('update_scheme', { action: 'change_threat', index, delta }); }
     function updateSchemeName(index, name) { socket.emit('update_scheme', { action: 'change_name', index, name }); }
     function updateSchemeBaseThreat(index, baseThreat) { socket.emit('update_scheme', { action: 'change_base_threat', index, baseThreat: parseInt(baseThreat) || 1 }); }
+    function updateSchemeThresholdBase(index, baseThreshold) { socket.emit('update_scheme', { action: 'change_threshold', index, baseThreshold: parseInt(baseThreshold) || 7 }); }
     function addScheme() { socket.emit('update_scheme', { action: 'add' }); }
     function removeScheme() { 
       const container = document.getElementById('schemes');
@@ -528,7 +500,4 @@
     }
     function removeVillainAt(index) { socket.emit('update_villain', { action: 'remove', index }); }
     function changeVillainHP(index, delta) { socket.emit('update_villain', { action: 'change_hp', index, delta }); }
-    function updateVillainName(index, name) { socket.emit('update_villain', { action: 'change_name', index, name }); }
-  </script>
-</body>
-</html>
+    function updateVillainName(index, name) { socket.emit
