@@ -45,6 +45,12 @@ function touchRoom(roomKey, room) {
   }
 }
 
+function serializeRoom(room) {
+  if (!room) return null;
+  const { expiresAtTimer, ...cleanRoom } = room;
+  return cleanRoom;
+}
+
 const dbPath = path.join(__dirname, 'villanos_y_planes');
 let presetDatabase = {};
 
@@ -294,7 +300,7 @@ io.on('connection', (socket) => {
       database: (isHost && room.game === 'marvel') ? Object.values(presetDatabase) : [] 
     });
 
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   socket.on('select_preset', ({ presetKey }) => {
@@ -354,7 +360,7 @@ io.on('connection', (socket) => {
     }];
 
     touchRoom(roomKey, room);
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   socket.on('update_players', ({ players }) => {
@@ -372,7 +378,7 @@ io.on('connection', (socket) => {
     }
 
     touchRoom(roomKey, room);
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   socket.on('update_arkham_state', ({ target, delta, value }) => {
@@ -395,7 +401,7 @@ io.on('connection', (socket) => {
     }
 
     touchRoom(roomKey, room);
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   // AVANCE DE ETAPA DINÁMICO Y ESCALABLE PARA PLANES
@@ -497,7 +503,7 @@ io.on('connection', (socket) => {
     });
 
     touchRoom(roomKey, room);
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   // AVANCE DE ETAPA DINÁMICO Y ESCALABLE PARA VILLANOS (ROMANOS Y LETRAS)
@@ -586,7 +592,7 @@ io.on('connection', (socket) => {
     });
 
     touchRoom(roomKey, room);
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   socket.on('update_scheme', (data) => {
@@ -636,7 +642,7 @@ io.on('connection', (socket) => {
     }
 
     touchRoom(roomKey, room);
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   socket.on('update_villain', (data) => {
@@ -688,7 +694,7 @@ io.on('connection', (socket) => {
     }
 
     touchRoom(roomKey, room);
-    io.to(roomKey).emit('update_room', room);
+    io.to(roomKey).emit('update_room', serializeRoom(room));
   });
 
   socket.on('disconnect', () => {
