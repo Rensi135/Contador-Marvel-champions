@@ -500,4 +500,7 @@
     }
     function removeVillainAt(index) { socket.emit('update_villain', { action: 'remove', index }); }
     function changeVillainHP(index, delta) { socket.emit('update_villain', { action: 'change_hp', index, delta }); }
-    function updateVillainName(index, name) { socket.emit
+    function updateVillainName(index, name) { socket.emit('update_villain', { action: 'change_name', index, name }); }
+  </script>
+</body>
+</html>
