@@ -16,11 +16,11 @@ let presetDatabase = {};
 function loadDatabase() {
   try {
     const targetPath = fs.existsSync(dbPath) ? dbPath : path.join(__dirname, 'villanos_y_planes.json');
-    
+
     if (fs.existsSync(targetPath)) {
       const rawData = fs.readFileSync(targetPath, 'utf8');
       const cards = JSON.parse(rawData);
-      
+
       presetDatabase = {};
       const sets = {};
 
@@ -40,7 +40,7 @@ function loadDatabase() {
         if (tipo.includes('villano') || tipo.includes('villain')) {
           const villainName = card.name ? card.name.trim() : 'Villano';
           sets[code].villainsListRaw.push(card);
-          
+
           if (!sets[code].villainsMap.has(villainName)) {
             const healthMatch = card.health ? String(card.health).match(/\d+/) : null;
             const baseHp = healthMatch ? parseInt(healthMatch[0], 10) : (parseInt(card.health, 10) || 10);
@@ -221,4 +221,77 @@ io.on('connection', (socket) => {
 
     socket.emit('init_session', { 
       isHost: isHost,
-      game: room
+      game: room.game,
+      database: (isHost && room.game === 'marvel') ? Object.values(presetDatabase) : [] 
+    });
+
+    io.to(code).emit('update_room', room);
+  });
+
+  socket.on('select_preset', ({ presetKey }) => {
+    const code = socket.roomCode;
+    if (!code || !rooms[code]) return;
+
+    const room = rooms[code];
+
+    if (room.hostId !== socket.id) {
+      return socket.emit('error_message', 'Solo el anfitrión de la sala puede seleccionar el villano.');
+    }
+
+    const preset = presetDatabase[presetKey];
+    if (!preset) return;
+
+    room.selectedVillain = presetKey;
+    room.usedMansionSchemes = [];
+    const playerCount = room.players || 1;
+
+    room.villains = preset.villainsList.map((v, index) => {
+      const firstCard = (preset.rawVillains || []).find(card => {
+        const cName = (card.name || '').toLowerCase();
+        const vName = v.name.toLowerCase();
+        const cStage = String(card.stage || card.stage_code || 'I').toUpperCase();
+        return cName.includes(vName) && (cStage === 'I' || cStage === '1' || cStage === '1A' || cStage === 'A');
+      }) || preset.rawVillains.find(card => {
+        const cName = (card.name || '').toLowerCase();
+        const vName = v.name.toLowerCase();
+        return cName.includes(vName);
+      }) || v;
+
+      const healthMatch = firstCard.health ? String(firstCard.health).match(/\d+/) : null;
+      const baseHp = healthMatch ? parseInt(healthMatch[0], 10) : (firstCard.baseHp || 10);
+      const stage = firstCard.stage || firstCard.stage_code || 'I';
+
+      return {
+        id: `v_${index}_${Date.now()}`,
+        name: firstCard.name || v.name,
+        stage: stage,
+        baseHp: baseHp,
+        hp: baseHp * playerCount
+      };
+    });
+
+    let finalThreshold = preset.mainScheme.baseThreshold;
+    if (preset.isFixedTotalThreat && room.villains[0]) {
+      finalThreshold = room.villains[0].baseHp;
+    }
+
+    room.schemes = [{
+      name: preset.mainScheme.name,
+      stage: preset.mainScheme.stage || '1A',
+      baseThreat: preset.mainScheme.baseThreat,
+      baseThreshold: finalThreshold,
+      current: preset.mainScheme.baseThreat * playerCount
+    }];
+
+    io.to(code).emit('update_room', room);
+  });
+
+  socket.on('update_players', ({ players }) => {
+    const code = socket.roomCode;
+    if (!code || !rooms[code]) return;
+
+    const room = rooms[code];
+    const newCount = Math.max(1, parseInt(players) || 1);
+    room.players = newCount;
+
+    if (room.vill
