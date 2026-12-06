@@ -522,7 +522,8 @@
     let lastPresetSignature = '';
     let lastPlayersCount = 1;
 
-    // Máximo manual local por índice de tarjeta de villano
+    // Amenaza y máximo manual por índice
+    const manualSchemeThreat = {};
     const manualVillainMax = {};
 
     function joinCurrentRoom() {
@@ -684,6 +685,7 @@
         selected: data.selectedVillain || '',
         s0Name: schemes[0]?.name || '',
         s0Stage: schemes[0]?.stage || '',
+        s0Base: schemes[0]?.baseThreat || 0,
         v0Name: villains[0]?.name || '',
         v0Stage: villains[0]?.stage || '',
         v0BaseHp: villains[0]?.baseHp || 0
@@ -692,22 +694,25 @@
       const playersChanged = players !== lastPlayersCount;
 
       if (presetChanged) {
+        Object.keys(manualSchemeThreat).forEach(k => delete manualSchemeThreat[k]);
         Object.keys(manualVillainMax).forEach(k => delete manualVillainMax[k]);
         lastPresetSignature = presetSig;
       }
       lastPlayersCount = players;
 
-      // Renderizar planes principales: si amenaza actual empieza en 0 y hay baseThreat > 0, usa baseThreat como inicial
+      // Renderizar planes principales: amenaza inicial = baseThreat * players
       const schemesContainer = document.getElementById('schemes');
       schemesContainer.innerHTML = '';
 
       schemes.forEach((s, idx) => {
         const baseThreat = Math.max(0, Number(s.baseThreat) || 0);
-        const rawCurrent = Number(s.current);
-        const currentThreat = (!Number.isNaN(rawCurrent) && rawCurrent > 0)
-          ? rawCurrent
-          : baseThreat;
+        const initialThreat = baseThreat * players;
 
+        if (presetChanged || playersChanged || manualSchemeThreat[idx] === undefined) {
+          manualSchemeThreat[idx] = initialThreat;
+        }
+
+        const currentThreat = Math.max(0, Number(manualSchemeThreat[idx]) || 0);
         const baseThreshold = Math.max(1, Number(s.baseThreshold) || 7);
         const thresholdTotal = Math.max(1, baseThreshold * players);
         const schemePct = Math.min(100, Math.max(0, Math.round((currentThreat / thresholdTotal) * 100)));
@@ -863,10 +868,16 @@
     function nextVillainStage() { socket.emit('next_villain_stage'); }
 
     // Funciones de control de planes
-    function changeSchemeThreat(index, delta) { socket.emit('update_scheme', { action: 'change_threat', index, delta }); }
+    function changeSchemeThreat(index, delta) {
+      const current = Number(manualSchemeThreat[index]) || 0;
+      manualSchemeThreat[index] = Math.max(0, current + delta);
+      socket.emit('update_scheme', { action: 'change_threat', index, delta });
+    }
     function updateSchemeName(index, name) { socket.emit('update_scheme', { action: 'change_name', index, name }); }
     function updateSchemeBaseThreat(index, baseThreat) {
       const parsed = Math.max(0, parseInt(baseThreat, 10) || 0);
+      const players = Math.max(1, parseInt(document.getElementById('players-count')?.value, 10) || 1);
+      manualSchemeThreat[index] = parsed * players;
       socket.emit('update_scheme', { action: 'change_base_threat', index, baseThreat: parsed });
     }
     function updateSchemeThresholdBase(index, baseThreshold) { socket.emit('update_scheme', { action: 'change_threshold', index, baseThreshold: parseInt(baseThreshold) || 7 }); }
