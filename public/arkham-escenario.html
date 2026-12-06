@@ -172,6 +172,11 @@
       font-size: 0.82rem;
       color: #aaa;
     }
+    .investigator-icon {
+      display: inline-flex;
+      align-items: center;
+      color: #66bb6a;
+    }
     .btn-mini {
       width: 28px;
       height: 28px;
@@ -234,7 +239,7 @@
     <div class="panel clues-panel">
       <div>
         <h2>🔍 Pistas</h2>
-        
+
         <div class="fraction">
           <span class="current" id="clues-current">0</span><span class="max"> / <span id="clues-max">2</span></span>
         </div>
@@ -251,9 +256,24 @@
 
       <div class="footer-config">
         <div class="config-row">
-          <span>Pistas/jug:</span>
+          <span class="investigator-icon" title="Pistas por investigador" aria-label="Pistas por investigador">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10h16"></path>
+              <path d="M7 10l1.5-5.5a1 1 0 0 1 1-.7h5a1 1 0 0 1 1 .7L17 10"></path>
+              <path d="M8.5 10v2.5a3.5 3.5 0 0 0 7 0V10"></path>
+              <circle cx="17.5" cy="17.5" r="2.7"></circle>
+              <path d="M19.5 19.5L22 22"></path>
+            </svg>
+          </span>
           <button class="btn-mini" onclick="cambiar('baseClues', -1)">-</button>
-          <input type="number" min="0" class="num-input" id="base-clues-input" onchange="fijarDesdeInput('baseClues', this.value)">
+          <input
+            type="number"
+            min="0"
+            class="num-input"
+            id="base-clues-input"
+            oninput="fijarDesdeInput('baseClues', this.value)"
+            onkeydown="if(event.key==='Enter'){ fijarDesdeInput('baseClues', this.value); this.blur(); }"
+          >
           <button class="btn-mini" onclick="cambiar('baseClues', 1)">+</button>
         </div>
         <button class="btn-reset" onclick="fijar('clues', 0)">Reiniciar pistas a 0</button>
@@ -264,7 +284,7 @@
     <div class="panel doom-panel" id="doom-panel">
       <div>
         <h2>🕯️ Perdición</h2>
-        
+
         <div class="fraction">
           <span class="current" id="doom-current">0</span><span class="max"> / <span id="doom-max">6</span></span>
         </div>
@@ -283,7 +303,14 @@
         <div class="config-row">
           <span>Límite plan:</span>
           <button class="btn-mini" onclick="cambiar('doomThreshold', -1)">-</button>
-          <input type="number" min="1" class="num-input" id="doom-threshold-input" onchange="fijarDesdeInput('doomThreshold', this.value)">
+          <input
+            type="number"
+            min="1"
+            class="num-input"
+            id="doom-threshold-input"
+            oninput="fijarDesdeInput('doomThreshold', this.value)"
+            onkeydown="if(event.key==='Enter'){ fijarDesdeInput('doomThreshold', this.value); this.blur(); }"
+          >
           <button class="btn-mini" onclick="cambiar('doomThreshold', 1)">+</button>
         </div>
         <button class="btn-reset" onclick="fijar('doom', 0)">Reiniciar perdición a 0</button>
@@ -292,124 +319,3 @@
   </div>
 
   <a class="btn-home" href="index.html" onclick="limpiarSesionGuardada()">← Volver al inicio</a>
-
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const STORAGE_ROOM_KEY = 'arkham_escenario_room';
-    const STORAGE_GAME_KEY = 'arkham_escenario_game';
-
-    const params = new URLSearchParams(window.location.search);
-    let roomCode = (params.get('room') || '').trim().toUpperCase();
-    let game = (params.get('game') || '').trim().toLowerCase() || 'arkham';
-
-    if (!roomCode) {
-      roomCode = (localStorage.getItem(STORAGE_ROOM_KEY) || '').trim().toUpperCase();
-      game = (localStorage.getItem(STORAGE_GAME_KEY) || game).trim().toLowerCase() || 'arkham';
-    }
-
-    if (!roomCode) {
-      window.location.href = 'index.html';
-    } else {
-      localStorage.setItem(STORAGE_ROOM_KEY, roomCode);
-      localStorage.setItem(STORAGE_GAME_KEY, game);
-      if (!params.get('room')) {
-        const cleanUrl = `${window.location.pathname}?room=${encodeURIComponent(roomCode)}&game=${encodeURIComponent(game)}`;
-        window.history.replaceState({}, '', cleanUrl);
-      }
-    }
-
-    document.getElementById('room-label').textContent = `SALA: ${roomCode}`;
-
-    let currentPlayers = 1;
-    const socket = io();
-
-    function joinCurrentRoom() {
-      if (roomCode) {
-        socket.emit('join_room', { roomCode, game });
-      }
-    }
-
-    socket.on('connect', () => {
-      joinCurrentRoom();
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && socket.connected) {
-        joinCurrentRoom();
-      }
-    });
-
-    socket.on('room_expired', ({ message }) => {
-      limpiarSesionGuardada();
-      alert(message || 'La sala ha caducado tras 4 horas.');
-      window.location.href = 'index.html';
-    });
-
-    socket.on('update_room', (room) => {
-      if (!room || !room.arkham) return;
-
-      currentPlayers = Math.max(1, parseInt(room.players, 10) || 1);
-      const cluesCurrent = room.arkham.clues ?? 0;
-      const baseClues = room.arkham.baseClues ?? 0;
-      const cluesMax = baseClues * currentPlayers;
-
-      const doomCurrent = room.arkham.doom ?? 0;
-      const doomMax = Math.max(1, room.arkham.doomThreshold ?? 6);
-
-      document.getElementById('players-count').textContent = currentPlayers;
-
-      document.getElementById('clues-scale-desc').textContent =
-        `${baseClues} × ${currentPlayers} ${currentPlayers === 1 ? 'jugador' : 'jugadores'}`;
-      document.getElementById('clues-current').textContent = cluesCurrent;
-      document.getElementById('clues-max').textContent = cluesMax;
-
-      const baseCluesInput = document.getElementById('base-clues-input');
-      if (document.activeElement !== baseCluesInput) {
-        baseCluesInput.value = baseClues;
-      }
-
-      const cluesPct = cluesMax > 0 ? Math.min(100, Math.round((cluesCurrent / cluesMax) * 100)) : 0;
-      document.getElementById('clues-bar').style.width = `${cluesPct}%`;
-
-      document.getElementById('doom-current').textContent = doomCurrent;
-      document.getElementById('doom-max').textContent = doomMax;
-
-      const doomInput = document.getElementById('doom-threshold-input');
-      if (document.activeElement !== doomInput) {
-        doomInput.value = doomMax;
-      }
-
-      const doomPct = doomMax > 0 ? Math.min(100, Math.round((doomCurrent / doomMax) * 100)) : 0;
-      document.getElementById('doom-bar').style.width = `${doomPct}%`;
-
-      const doomPanel = document.getElementById('doom-panel');
-      doomPanel.classList.toggle('danger', doomCurrent >= doomMax);
-    });
-
-    function limpiarSesionGuardada() {
-      localStorage.removeItem(STORAGE_ROOM_KEY);
-      localStorage.removeItem(STORAGE_GAME_KEY);
-    }
-
-    function cambiarJugadores(delta) {
-      const next = Math.max(1, currentPlayers + delta);
-      socket.emit('update_players', { players: next });
-    }
-
-    function cambiar(target, delta) {
-      socket.emit('update_arkham_state', { target, delta });
-    }
-
-    function fijar(target, value) {
-      socket.emit('update_arkham_state', { target, value });
-    }
-
-    function fijarDesdeInput(target, rawVal) {
-      const parsed = parseInt(rawVal, 10);
-      if (Number.isNaN(parsed)) return;
-      const minVal = target === 'doomThreshold' ? 1 : 0;
-      socket.emit('update_arkham_state', { target, value: Math.max(minVal, parsed) });
-    }
-  </script>
-</body>
-</html>
