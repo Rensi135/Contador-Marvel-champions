@@ -523,7 +523,6 @@
     let lastPlayersCount = 1;
     let lastSchemesBases = '';
 
-    // Amenaza y máximo manual por índice
     const manualSchemeThreat = {};
     const manualVillainMax = {};
 
@@ -550,7 +549,6 @@
       window.location.href = 'index.html';
     });
 
-    // Plan: 0-25% verde, 26-75% amarillo, 76-100% pasando a rojo y 100% rojo
     function obtenerEstiloPlan(pct) {
       if (pct >= 100) {
         return { color: '#d32f2f', text: '#ef5350' };
@@ -568,7 +566,6 @@
       return { color: '#2e7d32', text: '#66bb6a' };
     }
 
-    // Villano: a la inversa (vida alta verde, media amarilla, baja <=25% rojo)
     function obtenerEstiloVillano(pct) {
       if (pct <= 25) {
         return { color: '#d32f2f', text: '#ef5350' };
@@ -717,16 +714,25 @@
       lastPlayersCount = players;
       lastSchemesBases = currentBasesSig;
 
-      // Renderizar planes principales: amenaza inicial = baseThreat * players
       const schemesContainer = document.getElementById('schemes');
       schemesContainer.innerHTML = '';
 
       schemes.forEach((s, idx) => {
         const baseThreat = Math.max(0, Number(s.baseThreat) || 0);
-        const scaledInitialThreat = baseThreat * players;
+        const scaledThreat = baseThreat * players;
 
         if (villainChanged || playersChanged || basesChanged || manualSchemeThreat[idx] === undefined) {
-          manualSchemeThreat[idx] = scaledInitialThreat;
+          manualSchemeThreat[idx] = scaledThreat;
+          if ((villainChanged || playersChanged || basesChanged) && baseThreat > 0) {
+            const serverCurrent = Number(s.current) || 0;
+            if (serverCurrent !== scaledThreat) {
+              socket.emit('update_scheme', {
+                action: 'change_threat',
+                index: idx,
+                delta: scaledThreat - serverCurrent
+              });
+            }
+          }
         }
 
         const currentThreat = Math.max(0, Number(manualSchemeThreat[idx]) || 0);
@@ -781,7 +787,6 @@
         schemesContainer.appendChild(card);
       });
 
-      // Renderizar villanos y esbirros con colores inversos
       const container = document.getElementById('villains');
       container.innerHTML = '';
 
@@ -897,11 +902,9 @@
       socket.emit('update_players', { players: p });
     }
 
-    // Funciones de avance de etapa global
     function nextSchemeStage() { socket.emit('next_scheme_stage'); }
     function nextVillainStage() { socket.emit('next_villain_stage'); }
 
-    // Funciones de control de planes
     function changeSchemeThreat(index, delta) {
       const current = Number(manualSchemeThreat[index]) || 0;
       const nextVal = Math.max(0, current + delta);
@@ -943,7 +946,6 @@
     }
     function removeSchemeAt(index) { socket.emit('update_scheme', { action: 'remove', index }); }
 
-    // Funciones de control de villanos
     function updateBaseHP(index, baseHp) {
       const val = parseInt(baseHp);
       if (isNaN(val) || val < 1) return;
