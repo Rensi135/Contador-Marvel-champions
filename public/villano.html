@@ -700,7 +700,7 @@
       const villains = data.villains || [];
       const schemes = data.schemes || [];
       const currentSelectedVillain = data.selectedVillain || '';
-      const currentBasesSig = schemes.map(s => `${s.name || ''}|${s.stage || ''}|${s.baseThreat || 0}`).join('||');
+      const currentBasesSig = schemes.map(s => `${s.name || ''}|${s.stage || ''}|${s.baseThreat ?? s.base_threat ?? 0}`).join('||');
 
       const villainChanged = currentSelectedVillain !== lastSelectedVillain;
       const playersChanged = players !== lastPlayersCount;
@@ -718,25 +718,25 @@
       schemesContainer.innerHTML = '';
 
       schemes.forEach((s, idx) => {
-        const baseThreat = Math.max(0, Number(s.baseThreat) || 0);
+        const baseThreat = Math.max(0, Number(s.baseThreat ?? s.base_threat ?? 0) || 0);
         const scaledThreat = baseThreat * players;
+        const serverThreat = Number(s.threat ?? s.current ?? s.value ?? 0) || 0;
 
-        if (villainChanged || playersChanged || basesChanged || manualSchemeThreat[idx] === undefined) {
+        if (villainChanged || playersChanged || basesChanged) {
           manualSchemeThreat[idx] = scaledThreat;
-          if ((villainChanged || playersChanged || basesChanged) && baseThreat > 0) {
-            const serverCurrent = Number(s.current) || 0;
-            if (serverCurrent !== scaledThreat) {
-              socket.emit('update_scheme', {
-                action: 'change_threat',
-                index: idx,
-                delta: scaledThreat - serverCurrent
-              });
-            }
+          if (baseThreat > 0 && serverThreat !== scaledThreat) {
+            socket.emit('update_scheme', {
+              action: 'change_threat',
+              index: idx,
+              delta: scaledThreat - serverThreat
+            });
           }
+        } else if (manualSchemeThreat[idx] === undefined) {
+          manualSchemeThreat[idx] = serverThreat || scaledThreat;
         }
 
         const currentThreat = Math.max(0, Number(manualSchemeThreat[idx]) || 0);
-        const baseThreshold = Math.max(1, Number(s.baseThreshold) || 7);
+        const baseThreshold = Math.max(1, Number(s.baseThreshold ?? s.base_threshold ?? 7) || 7);
         const thresholdTotal = Math.max(1, baseThreshold * players);
         const schemePct = Math.min(100, Math.max(0, Math.round((currentThreat / thresholdTotal) * 100)));
         const planStyle = obtenerEstiloPlan(schemePct);
@@ -792,7 +792,7 @@
 
       villains.forEach((v, idx) => {
         const currentHp = Math.max(0, Number(v.hp) || 0);
-        const baseHpVal = Math.max(1, Number(v.baseHp) || 10);
+        const baseHpVal = Math.max(1, Number(v.baseHp ?? v.base_hp ?? 10) || 10);
         const scaledHp = baseHpVal * players;
 
         if (manualVillainMax[idx] === undefined || villainChanged) {
@@ -879,10 +879,14 @@
         const thresholdInput = document.getElementById(`sthreshold-${idx}`);
         const baseThreat = Math.max(0, parseInt(baseInput?.value, 10) || 0);
         const baseThreshold = Math.max(1, parseInt(thresholdInput?.value, 10) || 7);
+        const prevThreat = Number(manualSchemeThreat[idx]) || 0;
         const newThreat = baseThreat * newQty;
         const newThresholdTotal = Math.max(1, baseThreshold * newQty);
         manualSchemeThreat[idx] = newThreat;
         actualizarVistaPlan(idx, newThreat, newThresholdTotal);
+        if (newThreat !== prevThreat) {
+          socket.emit('update_scheme', { action: 'change_threat', index: idx, delta: newThreat - prevThreat });
+        }
       });
     }
 
