@@ -224,10 +224,8 @@
       font-weight: 800;
       line-height: 1.1;
       margin: 4px 0 12px;
+      transition: color 0.2s ease;
     }
-    .threat .hp-display { color: #ffb74d; }
-    .villain .hp-display { color: #ef5350; }
-    .card.threat.danger .hp-display { color: #ef5350; }
 
     /* BARRAS DE PROGRESO */
     .progress-track {
@@ -241,11 +239,8 @@
     .progress-fill {
       height: 100%;
       width: 0%;
-      transition: width 0.2s ease, background-color 0.2s ease;
+      transition: width 0.2s ease, background-color 0.25s ease;
     }
-    .threat .progress-fill { background: #f57c00; }
-    .card.threat.danger .progress-fill { background: #e53935; }
-    .villain .progress-fill { width: 100%; background: #d32f2f; }
 
     /* BOTONERA (+1, -1, +5, etc) */
     .btn-grid {
@@ -459,9 +454,9 @@
         <div class="players-selector">
           <span>👥 Jugadores:</span>
           <div class="players-counter">
-            <button class="btn-qty" onclick="adjustPlayers(-1)">-</button>
+            <button type="button" class="btn-qty" onclick="adjustPlayers(-1)">-</button>
             <input type="number" class="input-players" id="players-count" value="1" min="1" onkeydown="if(event.key==='Enter') this.blur()" onchange="setPlayers(this.value)">
-            <button class="btn-qty" onclick="adjustPlayers(1)">+</button>
+            <button type="button" class="btn-qty" onclick="adjustPlayers(1)">+</button>
           </div>
         </div>
       </div>
@@ -469,16 +464,16 @@
 
     <!-- BOTONES DE AVANCE DE ETAPA GLOBAL -->
     <div class="stage-advance-container">
-      <button class="btn-stage" onclick="nextSchemeStage()">Siguiente Plan</button>
-      <button class="btn-stage" onclick="nextVillainStage()">Siguiente Villano</button>
+      <button type="button" class="btn-stage" onclick="nextSchemeStage()">Siguiente Plan</button>
+      <button type="button" class="btn-stage" onclick="nextVillainStage()">Siguiente Villano</button>
     </div>
 
     <!-- PLANES PRINCIPALES -->
     <div class="section-title">
       <span>Planes Principales</span>
       <div class="btn-actions">
-        <button class="btn-action" onclick="removeScheme()">- Plan</button>
-        <button class="btn-action" onclick="addScheme()">+ Plan</button>
+        <button type="button" class="btn-action" onclick="removeScheme()">- Plan</button>
+        <button type="button" class="btn-action" onclick="addScheme()">+ Plan</button>
       </div>
     </div>
     <div class="schemes-list" id="schemes"></div>
@@ -487,8 +482,8 @@
     <div class="section-title">
       <span>Villanos y Esbirros</span>
       <div class="btn-actions">
-        <button class="btn-action" onclick="removeVillain()">- Villano</button>
-        <button class="btn-action" onclick="addVillain()">+ Villano</button>
+        <button type="button" class="btn-action" onclick="removeVillain()">- Villano</button>
+        <button type="button" class="btn-action" onclick="addVillain()">+ Villano</button>
       </div>
     </div>
     <div class="villains-list" id="villains"></div>
@@ -524,6 +519,8 @@
     let isHost = false;
     let globalDatabase = [];
     let selectedPresetKey = '';
+    let lastPresetSignature = '';
+    let lastPlayersCount = 1;
 
     // Máximo manual local por índice de tarjeta de villano
     const manualVillainMax = {};
@@ -551,18 +548,50 @@
       window.location.href = 'index.html';
     });
 
+    // Plan: 0-25% verde, 26-75% amarillo, 76-100% pasando a rojo y 100% rojo
+    function obtenerEstiloPlan(pct) {
+      if (pct >= 100) {
+        return { color: '#d32f2f', text: '#ef5350' };
+      }
+      if (pct > 75) {
+        // Interpolación progresiva de amarillo (#fbc02d) a rojo (#d32f2f) entre 75% y 100%
+        const t = (pct - 75) / 25;
+        const r = Math.round(251 + (211 - 251) * t);
+        const g = Math.round(192 + (47 - 192) * t);
+        const b = Math.round(45 + (47 - 45) * t);
+        return { color: `rgb(${r}, ${g}, ${b})`, text: pct >= 88 ? '#ef5350' : '#ffb74d' };
+      }
+      if (pct >= 26) {
+        return { color: '#fbc02d', text: '#fbc02d' };
+      }
+      return { color: '#2e7d32', text: '#66bb6a' };
+    }
+
+    // Villano: a la inversa (vida alta verde, media amarilla, baja <=25% rojo)
+    function obtenerEstiloVillano(pct) {
+      if (pct <= 25) {
+        return { color: '#d32f2f', text: '#ef5350' };
+      }
+      if (pct <= 75) {
+        return { color: '#fbc02d', text: '#fbc02d' };
+      }
+      return { color: '#2e7d32', text: '#66bb6a' };
+    }
+
     function renderVillainBar(idx, currentHp) {
       const maxVal = Math.max(1, Number(manualVillainMax[idx]) || Math.max(currentHp, 10));
       const displayEl = document.getElementById(`vhp-${idx}`);
       const barEl = document.getElementById(`vbar-${idx}`);
+      const pct = Math.min(100, Math.max(0, Math.round((currentHp / maxVal) * 100)));
+      const style = obtenerEstiloVillano(pct);
 
       if (displayEl) {
         displayEl.innerHTML = `${currentHp} / <span style="color: #888; font-size: 2rem;">${maxVal}</span>`;
+        displayEl.style.color = style.text;
       }
       if (barEl) {
-        // Barra inversa: se vacía conforme baja la vida actual respecto al máximo manual
-        const pct = Math.min(100, Math.max(0, Math.round((currentHp / maxVal) * 100)));
         barEl.style.width = `${pct}%`;
+        barEl.style.backgroundColor = style.color;
       }
     }
 
@@ -646,11 +675,26 @@
       }
 
       const inputP = document.getElementById('players-count');
-      if (document.activeElement !== inputP) inputP.value = data.players || 1;
-
       const players = Math.max(1, parseInt(data.players, 10) || 1);
+      if (document.activeElement !== inputP) inputP.value = players;
 
-      // Renderizar planes principales (umbral escalado por jugadores y barra que se llena)
+      const villains = data.villains || [];
+      const presetSig = JSON.stringify({
+        selected: data.selectedVillain || '',
+        v0Name: villains[0]?.name || '',
+        v0Stage: villains[0]?.stage || '',
+        v0BaseHp: villains[0]?.baseHp || 0
+      });
+      const presetChanged = presetSig !== lastPresetSignature;
+      const playersChanged = players !== lastPlayersCount;
+
+      if (presetChanged) {
+        Object.keys(manualVillainMax).forEach(k => delete manualVillainMax[k]);
+        lastPresetSignature = presetSig;
+      }
+      lastPlayersCount = players;
+
+      // Renderizar planes principales
       const schemesContainer = document.getElementById('schemes');
       const schemes = data.schemes || [];
 
@@ -660,6 +704,7 @@
         const baseThreshold = Math.max(1, Number(s.baseThreshold) || 7);
         const thresholdTotal = Math.max(1, baseThreshold * players);
         const schemePct = Math.min(100, Math.max(0, Math.round((currentThreat / thresholdTotal) * 100)));
+        const planStyle = obtenerEstiloPlan(schemePct);
 
         const card = document.createElement('div');
         card.className = `card threat${currentThreat >= thresholdTotal ? ' danger' : ''}`;
@@ -668,25 +713,25 @@
         const schemeTitle = `${s.name || 'Plan Principal'}${s.stage ? ' ' + s.stage : ''}`;
 
         card.innerHTML = `
-          ${schemes.length > 1 ? `<button class="btn-del" onclick="removeSchemeAt(${idx})">✕</button>` : ''}
+          ${schemes.length > 1 ? `<button type="button" class="btn-del" onclick="removeSchemeAt(${idx})">✕</button>` : ''}
 
           <input class="input-name" id="sname-${idx}" value="${schemeTitle}" placeholder="Nombre del Plan"
             onkeydown="if(event.key==='Enter') this.blur()"
             onchange="updateSchemeName(${idx}, this.value)">
 
-          <div class="hp-display" id="sthreat-${idx}">${currentThreat} / <span style="color: #888; font-size: 2rem;">${thresholdTotal}</span></div>
+          <div class="hp-display" id="sthreat-${idx}" style="color: ${planStyle.text};">${currentThreat} / <span style="color: #888; font-size: 2rem;">${thresholdTotal}</span></div>
 
           <div class="progress-track">
-            <div class="progress-fill" id="sbar-${idx}" style="width: ${schemePct}%;"></div>
+            <div class="progress-fill" id="sbar-${idx}" style="width: ${schemePct}%; background-color: ${planStyle.color};"></div>
           </div>
 
           <div class="btn-grid">
-            <button class="btn-minus" onclick="changeSchemeThreat(${idx}, -1)">-1</button>
-            <button class="btn-plus" onclick="changeSchemeThreat(${idx}, 1)">+1</button>
-            <button class="btn-minus" onclick="changeSchemeThreat(${idx}, -5)">-5</button>
-            <button class="btn-plus" onclick="changeSchemeThreat(${idx}, 5)">+5</button>
-            <button class="btn-minus" onclick="changeSchemeThreat(${idx}, -10)">-10</button>
-            <button class="btn-plus" onclick="changeSchemeThreat(${idx}, 10)">+10</button>
+            <button type="button" class="btn-minus" onclick="changeSchemeThreat(${idx}, -1)">-1</button>
+            <button type="button" class="btn-plus" onclick="changeSchemeThreat(${idx}, 1)">+1</button>
+            <button type="button" class="btn-minus" onclick="changeSchemeThreat(${idx}, -5)">-5</button>
+            <button type="button" class="btn-plus" onclick="changeSchemeThreat(${idx}, 5)">+5</button>
+            <button type="button" class="btn-minus" onclick="changeSchemeThreat(${idx}, -10)">-10</button>
+            <button type="button" class="btn-plus" onclick="changeSchemeThreat(${idx}, 10)">+10</button>
           </div>
 
           <div class="base-controls-row">
@@ -707,19 +752,24 @@
         schemesContainer.appendChild(card);
       });
 
-      // Renderizar villanos y esbirros con barra inversa y máximo manual
+      // Renderizar villanos y esbirros con colores inversos
       const container = document.getElementById('villains');
-      const villains = data.villains || [];
-
       container.innerHTML = '';
+
       villains.forEach((v, idx) => {
         const currentHp = Math.max(0, Number(v.hp) || 0);
-        if (manualVillainMax[idx] === undefined) {
-          manualVillainMax[idx] = Math.max(currentHp, Number(v.baseHp) || 10, 1);
+        const baseHpVal = Math.max(1, Number(v.baseHp) || 10);
+        const scaledHp = baseHpVal * players;
+
+        if (manualVillainMax[idx] === undefined || presetChanged) {
+          manualVillainMax[idx] = Math.max(currentHp, scaledHp, 1);
+        } else if (playersChanged && currentHp > manualVillainMax[idx]) {
+          manualVillainMax[idx] = Math.max(currentHp, scaledHp, 1);
         }
 
         const maxVal = Math.max(1, Number(manualVillainMax[idx]) || 10);
         const hpPct = Math.min(100, Math.max(0, Math.round((currentHp / maxVal) * 100)));
+        const vStyle = obtenerEstiloVillano(hpPct);
 
         const card = document.createElement('div');
         card.className = 'card villain';
@@ -730,25 +780,25 @@
         const villainTitle = cleanName.includes(v.stage) ? cleanName : `${cleanName}${stageSuffix}`;
 
         card.innerHTML = `
-          ${villains.length > 1 ? `<button class="btn-del" onclick="removeVillainAt(${idx})">✕</button>` : ''}
+          ${villains.length > 1 ? `<button type="button" class="btn-del" onclick="removeVillainAt(${idx})">✕</button>` : ''}
 
           <input class="input-name" id="vname-${idx}" value="${villainTitle}" placeholder="Nombre del Villano"
             onkeydown="if(event.key==='Enter') this.blur()"
             onchange="updateVillainName(${idx}, this.value)">
 
-          <div class="hp-display" id="vhp-${idx}">${currentHp} / <span style="color: #888; font-size: 2rem;">${maxVal}</span></div>
+          <div class="hp-display" id="vhp-${idx}" style="color: ${vStyle.text};">${currentHp} / <span style="color: #888; font-size: 2rem;">${maxVal}</span></div>
 
           <div class="progress-track">
-            <div class="progress-fill" id="vbar-${idx}" style="width: ${hpPct}%;"></div>
+            <div class="progress-fill" id="vbar-${idx}" style="width: ${hpPct}%; background-color: ${vStyle.color};"></div>
           </div>
 
           <div class="btn-grid">
-            <button class="btn-minus" onclick="changeVillainHP(${idx}, -1)">-1</button>
-            <button class="btn-plus" onclick="changeVillainHP(${idx}, 1)">+1</button>
-            <button class="btn-minus" onclick="changeVillainHP(${idx}, -5)">-5</button>
-            <button class="btn-plus" onclick="changeVillainHP(${idx}, 5)">+5</button>
-            <button class="btn-minus" onclick="changeVillainHP(${idx}, -10)">-10</button>
-            <button class="btn-plus" onclick="changeVillainHP(${idx}, 10)">+10</button>
+            <button type="button" class="btn-minus" onclick="changeVillainHP(${idx}, -1)">-1</button>
+            <button type="button" class="btn-plus" onclick="changeVillainHP(${idx}, 1)">+1</button>
+            <button type="button" class="btn-minus" onclick="changeVillainHP(${idx}, -5)">-5</button>
+            <button type="button" class="btn-plus" onclick="changeVillainHP(${idx}, 5)">+5</button>
+            <button type="button" class="btn-minus" onclick="changeVillainHP(${idx}, -10)">-10</button>
+            <button type="button" class="btn-plus" onclick="changeVillainHP(${idx}, 10)">+10</button>
           </div>
 
           <div class="base-controls-row">
@@ -761,7 +811,7 @@
             </div>
             <div class="base-control-item">
               <span>HP Base por Jugador</span>
-              <input type="number" class="input-base-hp" id="vbase-${idx}" value="${v.baseHp || 10}" min="1"
+              <input type="number" class="input-base-hp" id="vbase-${idx}" value="${baseHpVal}" min="1"
                 onkeydown="if(event.key==='Enter') this.blur()"
                 onchange="updateBaseHP(${idx}, this.value)">
             </div>
@@ -823,6 +873,8 @@
     function updateBaseHP(index, baseHp) {
       const val = parseInt(baseHp);
       if (isNaN(val) || val < 1) return;
+      const players = Math.max(1, parseInt(document.getElementById('players-count')?.value, 10) || 1);
+      manualVillainMax[index] = val * players;
       socket.emit('update_villain', { action: 'change_base_hp', index, baseHp: val });
     }
 
