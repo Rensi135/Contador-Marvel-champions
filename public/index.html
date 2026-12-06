@@ -89,13 +89,14 @@
     function irA(pagina, inputId, juego) {
       const inputEl = document.getElementById(inputId);
       const room = inputEl.value.trim().toUpperCase();
-      
+
       if (!room) {
         inputEl.style.borderColor = '#d32f2f';
         inputEl.focus();
         return;
       }
 
+      inputEl.style.borderColor = '#333';
       window.location.href = `${pagina}?room=${room}&game=${juego}`;
     }
   </script>
