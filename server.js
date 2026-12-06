@@ -186,9 +186,9 @@ function createRoomState(hostSocketId, game = 'marvel', roomCode = '') {
       players: 1,
       arkham: {
         clues: 0,
-        doom: 0,
         baseClues: 2,
-        baseDoom: 3
+        doom: 0,
+        doomThreshold: 6
       }
     };
   }
@@ -206,7 +206,6 @@ function createRoomState(hostSocketId, game = 'marvel', roomCode = '') {
     heroes: []
   };
 }
-
 io.on('connection', (socket) => {
 
   socket.on('join_room', ({ roomCode, game }) => {
