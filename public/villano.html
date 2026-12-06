@@ -554,7 +554,6 @@
         return { color: '#d32f2f', text: '#ef5350' };
       }
       if (pct > 75) {
-        // Interpolación progresiva de amarillo (#fbc02d) a rojo (#d32f2f) entre 75% y 100%
         const t = (pct - 75) / 25;
         const r = Math.round(251 + (211 - 251) * t);
         const g = Math.round(192 + (47 - 192) * t);
@@ -679,8 +678,12 @@
       if (document.activeElement !== inputP) inputP.value = players;
 
       const villains = data.villains || [];
+      const schemes = data.schemes || [];
+
       const presetSig = JSON.stringify({
         selected: data.selectedVillain || '',
+        s0Name: schemes[0]?.name || '',
+        s0Stage: schemes[0]?.stage || '',
         v0Name: villains[0]?.name || '',
         v0Stage: villains[0]?.stage || '',
         v0BaseHp: villains[0]?.baseHp || 0
@@ -694,13 +697,17 @@
       }
       lastPlayersCount = players;
 
-      // Renderizar planes principales
+      // Renderizar planes principales: si amenaza actual empieza en 0 y hay baseThreat > 0, usa baseThreat como inicial
       const schemesContainer = document.getElementById('schemes');
-      const schemes = data.schemes || [];
-
       schemesContainer.innerHTML = '';
+
       schemes.forEach((s, idx) => {
-        const currentThreat = Math.max(0, Number(s.current) || 0);
+        const baseThreat = Math.max(0, Number(s.baseThreat) || 0);
+        const rawCurrent = Number(s.current);
+        const currentThreat = (!Number.isNaN(rawCurrent) && rawCurrent > 0)
+          ? rawCurrent
+          : baseThreat;
+
         const baseThreshold = Math.max(1, Number(s.baseThreshold) || 7);
         const thresholdTotal = Math.max(1, baseThreshold * players);
         const schemePct = Math.min(100, Math.max(0, Math.round((currentThreat / thresholdTotal) * 100)));
@@ -737,7 +744,7 @@
           <div class="base-controls-row">
             <div class="base-control-item">
               <span>Amenaza Base / Jugador</span>
-              <input type="number" class="input-base-hp" id="sbase-${idx}" value="${s.baseThreat || 1}" min="1"
+              <input type="number" class="input-base-hp" id="sbase-${idx}" value="${baseThreat || 1}" min="0"
                 onkeydown="if(event.key==='Enter') this.blur()"
                 onchange="updateSchemeBaseThreat(${idx}, this.value)">
             </div>
@@ -858,7 +865,10 @@
     // Funciones de control de planes
     function changeSchemeThreat(index, delta) { socket.emit('update_scheme', { action: 'change_threat', index, delta }); }
     function updateSchemeName(index, name) { socket.emit('update_scheme', { action: 'change_name', index, name }); }
-    function updateSchemeBaseThreat(index, baseThreat) { socket.emit('update_scheme', { action: 'change_base_threat', index, baseThreat: parseInt(baseThreat) || 1 }); }
+    function updateSchemeBaseThreat(index, baseThreat) {
+      const parsed = Math.max(0, parseInt(baseThreat, 10) || 0);
+      socket.emit('update_scheme', { action: 'change_base_threat', index, baseThreat: parsed });
+    }
     function updateSchemeThresholdBase(index, baseThreshold) { socket.emit('update_scheme', { action: 'change_threshold', index, baseThreshold: parseInt(baseThreshold) || 7 }); }
     function addScheme() { socket.emit('update_scheme', { action: 'add' }); }
     function removeScheme() {
