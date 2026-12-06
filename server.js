@@ -171,10 +171,12 @@ function createRoomState(hostSocketId, game = 'marvel') {
       hostId: hostSocketId,
       game: 'arkham',
       players: 1,
-      agenda: { name: 'Plan 1a', stage: '1A', doom: 0, threshold: 6 },
-      act: { name: 'Acto 1a', stage: '1A', clues: 0, threshold: 4 },
-      chaosBag: [],
-      investigators: []
+      arkham: {
+        clues: 0,
+        doom: 0,
+        baseClues: 2,
+        baseDoom: 3
+      }
     };
   }
 
@@ -217,6 +219,13 @@ io.on('connection', (socket) => {
     if (room.game === 'marvel') {
       if (!room.schemes) room.schemes = [{ name: 'Plan Principal', stage: '', baseThreat: 1, baseThreshold: 7, current: 1 }];
       if (!room.villains) room.villains = [{ id: 'v1', name: 'Seleccionar Villano', baseHp: 10, hp: 10 }];
+    } else if (room.game === 'arkham') {
+      if (!room.arkham) {
+        room.arkham = { clues: 0, doom: 0, baseClues: 2, baseDoom: 3 };
+      } else {
+        if (room.arkham.baseClues === undefined) room.arkham.baseClues = 2;
+        if (room.arkham.baseDoom === undefined) room.arkham.baseDoom = 3;
+      }
     }
 
     socket.emit('init_session', { 
@@ -291,13 +300,33 @@ io.on('connection', (socket) => {
     if (!code || !rooms[code]) return;
 
     const room = rooms[code];
-    const newCount = Math.max(1, parseInt(players) || 1);
+    const newCount = Math.max(1, parseInt(players, 10) || 1);
     room.players = newCount;
 
     if (room.villains) {
       room.villains.forEach(v => {
         v.hp = (v.baseHp || 10) * newCount;
       });
+    }
+
+    io.to(code).emit('update_room', room);
+  });
+
+  socket.on('update_arkham_state', ({ target, delta, value }) => {
+    const code = socket.roomCode;
+    if (!code || !rooms[code]) return;
+
+    const room = rooms[code];
+    if (room.game !== 'arkham') return;
+    if (!room.arkham) room.arkham = { clues: 0, doom: 0, baseClues: 2, baseDoom: 3 };
+
+    const validTargets = ['clues', 'doom', 'baseClues', 'baseDoom'];
+    if (!validTargets.includes(target)) return;
+
+    if (typeof value === 'number' && !Number.isNaN(value)) {
+      room.arkham[target] = Math.max(0, Math.floor(value));
+    } else if (typeof delta === 'number' && !Number.isNaN(delta)) {
+      room.arkham[target] = Math.max(0, (room.arkham[target] || 0) + delta);
     }
 
     io.to(code).emit('update_room', room);
