@@ -7,50 +7,236 @@
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; user-select: none; }
-    body { background: #0f0f12; color: #fff; min-height: 100vh; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a2a32; padding-bottom: 8px; }
-    header h1 { font-size: 1rem; color: #fbc02d; text-transform: uppercase; }
-    .badge { background: #f57c00; padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: bold; color: #fff; }
-    
-    /* SELECTOR DE JUGADORES Y BOTONES DE ETAPA */
-    .players-selector { background: #18181c; padding: 10px 14px; border-radius: 12px; border: 1px solid #2a2a35; display: flex; align-items: center; justify-content: space-between; }
-    .players-selector span { font-size: 0.85rem; color: #aaa; font-weight: bold; text-transform: uppercase; }
-    .players-counter { display: flex; align-items: center; gap: 8px; }
-    .btn-qty { width: 36px; height: 36px; background: #282834; border: 1px solid #444; color: #fff; border-radius: 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .btn-qty:active { background: #44445c; }
-    
-    .input-players { 
-      width: 60px; height: 36px; background: #000; border: 1px solid #fbc02d; color: #fbc02d; 
-      text-align: center; font-size: 1.2rem; font-weight: bold; border-radius: 8px; outline: none; 
-      -moz-appearance: textfield; user-select: text;
+    body {
+      background: #0f0f12;
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
     }
-    .input-players::-webkit-outer-spin-button, .input-players::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-    .stage-advance-container { display: flex; gap: 10px; width: 100%; }
-    .btn-stage { flex: 1; padding: 10px; background: #282834; border: 1px solid #fbc02d; color: #fbc02d; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase; font-size: 0.85rem; }
-    .btn-stage:active { background: #fbc02d; color: #000; }
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
 
-    /* TARJETAS */
-    .card { background: #18181c; border-radius: 12px; padding: 14px; border: 1px solid #2a2a35; display: flex; flex-direction: column; align-items: center; position: relative; margin-bottom: 10px; }
-    .card.threat { border-top: 4px solid #f57c00; background: linear-gradient(180deg, #2b1800 0%, #18181c 100%); }
-    .card.villain { border-top: 4px solid #d32f2f; background: linear-gradient(180deg, #2a1112 0%, #18181c 100%); }
+    /* CABECERA ESTILO ARKHAM */
+    header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      color: #fbc02d;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .badge {
+      background: #18181c;
+      border: 1px solid #2a2a35;
+      color: #fbc02d;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+    }
 
-    .input-name { font-size: 1.1rem; font-weight: bold; color: #fff; background: rgba(0, 0, 0, 0.2); border: 1px solid #333; border-radius: 6px; text-align: center; padding: 6px 10px; width: 95%; outline: none; margin-bottom: 6px; user-select: text; }
-    .input-name:focus { border-color: #fbc02d; background: #000; }
+    /* SELECTOR DE JUGADORES ESTILO PÍLDORA */
+    .players-selector {
+      background: #18181c;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #2a2a35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .players-selector span {
+      font-size: 0.85rem;
+      color: #aaa;
+      font-weight: 700;
+    }
+    .players-counter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-qty {
+      width: 28px;
+      height: 28px;
+      background: #23232b;
+      border: 1px solid #343440;
+      color: #fff;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, opacity 0.12s, background-color 0.12s;
+    }
+    .btn-qty:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-qty:active { background: #383846; }
 
-    .hp-display { font-size: 3rem; font-weight: 900; margin: 2px 0 8px; }
+    .input-players {
+      width: 52px;
+      height: 28px;
+      background: #121216;
+      border: 1px solid #32323e;
+      color: #fbc02d;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 800;
+      border-radius: 6px;
+      outline: none;
+      -moz-appearance: textfield;
+      user-select: text;
+    }
+    .input-players:focus { border-color: #fbc02d; }
+    .input-players::-webkit-outer-spin-button,
+    .input-players::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* BOTONES DE ETAPA */
+    .stage-advance-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+    .btn-stage {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 16px;
+      background: #18181c;
+      border: 1px solid #2a2a35;
+      color: #fbc02d;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      font-size: 0.82rem;
+      letter-spacing: 0.6px;
+      transition: transform 0.12s, opacity 0.12s, border-color 0.12s, background-color 0.12s;
+    }
+    .btn-stage:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+      border-color: #fbc02d;
+      background: #202026;
+    }
+    .btn-stage:active { background: #fbc02d; color: #0f0f12; }
+
+    /* SECCIONES */
+    .section-title {
+      font-size: 0.85rem;
+      color: #9aa0a6;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+    .btn-actions { display: flex; gap: 8px; }
+    .btn-action {
+      background: #18181c;
+      border: 1px solid #2a2a35;
+      color: #ddd;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.12s, border-color 0.12s;
+    }
+    .btn-action:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      border-color: #444454;
+    }
+
+    .schemes-list, .villains-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      width: 100%;
+    }
+
+    /* TARJETAS ESTILO PANEL ARKHAM */
+    .card {
+      background: #18181c;
+      border-radius: 16px;
+      padding: 22px 18px;
+      border: 1px solid #2a2a35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      justify-content: space-between;
+    }
+    .card.threat { border-top: 4px solid #f57c00; }
+    .card.villain { border-top: 4px solid #c62828; }
+
+    .input-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: #121216;
+      border: 1px solid #32323e;
+      border-radius: 8px;
+      text-align: center;
+      padding: 7px 10px;
+      width: 100%;
+      max-width: 260px;
+      outline: none;
+      margin-bottom: 10px;
+      user-select: text;
+      transition: border-color 0.15s ease;
+    }
+    .input-name:focus { border-color: #fbc02d; }
+
+    .hp-display {
+      font-size: 2.8rem;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 4px 0 12px;
+    }
     .threat .hp-display { color: #ffb74d; }
-    .villain .hp-display { color: #ff5252; }
+    .villain .hp-display { color: #ef5350; }
     .card.threat.danger .hp-display { color: #ef5350; }
 
-    /* BARRAS DE COMPLETACIÓN (PLAN SE LLENA / VILLANO SE VACÍA) */
+    /* BARRAS DE PROGRESO */
     .progress-track {
       width: 100%;
       height: 10px;
       background: #23232a;
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 10px;
+      margin-bottom: 16px;
     }
     .progress-fill {
       height: 100%;
@@ -59,105 +245,254 @@
     }
     .threat .progress-fill { background: #f57c00; }
     .card.threat.danger .progress-fill { background: #e53935; }
-    .villain .progress-fill { width: 100%; background: #e53935; }
-
-    /* CONTROLES BASE (AMENAZA, UMBRAL Y MÁXIMOS MANUALES) */
-    .base-controls-row { display: flex; flex-wrap: wrap; justify-content: space-around; width: 100%; margin: 8px 0; gap: 8px; }
-    .base-control-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; color: #aaa; font-weight: bold; }
-    
-    .input-base-hp { width: 64px; height: 32px; background: #000; text-align: center; font-size: 1.1rem; font-weight: bold; border-radius: 6px; outline: none; -moz-appearance: textfield; user-select: text; }
-    .threat .input-base-hp { border: 1px solid #f57c00; color: #ffb74d; }
-    .villain .input-base-hp { border: 1px solid #d32f2f; color: #ff5252; }
-    .input-base-hp::-webkit-outer-spin-button, .input-base-hp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .villain .progress-fill { width: 100%; background: #d32f2f; }
 
     /* BOTONERA (+1, -1, +5, etc) */
-    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 6px; }
-    .btn-grid button { padding: 10px 0; font-size: 1.1rem; font-weight: bold; border-radius: 8px; border: none; cursor: pointer; color: #fff; }
-    .btn-minus { background: #3e1b1b; border: 1px solid #6b2828 !important; color: #ff8a8a !important; }
-    .btn-plus { background: #1b3e2b; border: 1px solid #286b43 !important; color: #8affb3 !important; }
-    .btn-minus:active { background: #5a2727; }
-    .btn-plus:active { background: #275a3a; }
-    
-    .section-title { font-size: 0.8rem; color: #8e8e93; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; margin-top: 6px; margin-bottom: 6px; }
-    .btn-actions { display: flex; gap: 6px; }
-    .btn-action { background: #282834; border: 1px solid #444; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; cursor: pointer; }
-    .schemes-list, .villains-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-    .btn-del { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #888; font-size: 1.2rem; cursor: pointer; width: auto; padding: 0; }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+    .btn-grid button {
+      padding: 10px 0;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s, opacity 0.12s;
+    }
+    .btn-grid button:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-minus {
+      background: #25252e;
+      border: 1px solid #383846;
+      color: #e0e0e6;
+    }
+    .btn-minus:active { background: #32323e; }
+    .threat .btn-plus {
+      background: #e65100;
+      border: 1px solid #f57c00;
+      color: #fff;
+    }
+    .threat .btn-plus:active { background: #bf360c; }
+    .villain .btn-plus {
+      background: #c62828;
+      border: 1px solid #d32f2f;
+      color: #fff;
+    }
+    .villain .btn-plus:active { background: #9e2020; }
+
+    /* CONTROLES BASE INFERIORES */
+    .base-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #262630;
+      gap: 14px;
+    }
+    .base-control-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      color: #9aa0a6;
+      font-weight: 600;
+    }
+    .input-base-hp {
+      width: 62px;
+      height: 32px;
+      background: #222229;
+      border: 1px solid #383844;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 6px;
+      outline: none;
+      -moz-appearance: textfield;
+      user-select: text;
+      transition: border-color 0.15s ease;
+    }
+    .threat .input-base-hp { color: #ffb74d; }
+    .threat .input-base-hp:focus { border-color: #f57c00; }
+    .villain .input-base-hp { color: #ef5350; }
+    .villain .input-base-hp:focus { border-color: #ef5350; }
+    .input-base-hp::-webkit-outer-spin-button,
+    .input-base-hp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .btn-del {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: #888;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: color 0.12s, background-color 0.12s;
+    }
+    .btn-del:hover { color: #fff; background: #26262e; }
 
     /* MODAL SELECCIÓN INICIAL Y BUSCADOR PERSONALIZADO */
-    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 9999; justify-content: center; align-items: center; padding: 16px; }
-    .modal-card { background: #18181c; padding: 24px; border-radius: 12px; border: 2px solid #fbc02d; text-align: center; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 16px; position: relative; }
-    .modal-card h2 { color: #fbc02d; font-size: 1.2rem; text-transform: uppercase; }
-    .modal-card p { color: #aaa; font-size: 0.85rem; line-height: 1.3; }
-    
-    .search-container { position: relative; width: 100%; }
-    .modal-select { width: 100%; padding: 12px; background: #000; color: #fff; border: 1px solid #fbc02d; border-radius: 8px; font-size: 0.95rem; outline: none; text-align: left; }
-    
-    .dropdown-results { position: absolute; top: 100%; left: 0; right: 0; max-height: 180px; overflow-y: auto; background: #000; border: 1px solid #fbc02d; border-top: none; border-radius: 0 0 8px 8px; z-index: 1000; display: none; text-align: left; }
-    .dropdown-item { padding: 10px 12px; font-size: 0.9rem; color: #fff; cursor: pointer; border-bottom: 1px solid #222; }
-    .dropdown-item:hover { background: #282834; color: #fbc02d; }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 15, 18, 0.88);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #18181c;
+      padding: 24px 20px;
+      border-radius: 16px;
+      border: 1px solid #2a2a35;
+      border-top: 4px solid #fbc02d;
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+    .modal-card h2 {
+      color: #fbc02d;
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .modal-card p { color: #9aa0a6; font-size: 0.85rem; line-height: 1.35; }
 
-    .btn-confirm { width: 100%; padding: 12px; background: #fbc02d; color: #000; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; text-transform: uppercase; }
+    .search-container { position: relative; width: 100%; }
+    .modal-select {
+      width: 100%;
+      padding: 11px 12px;
+      background: #121216;
+      color: #fff;
+      border: 1px solid #32323e;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      text-align: left;
+      transition: border-color 0.15s ease;
+    }
+    .modal-select:focus { border-color: #fbc02d; }
+
+    .dropdown-results {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 180px;
+      overflow-y: auto;
+      background: #121216;
+      border: 1px solid #32323e;
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      z-index: 1000;
+      display: none;
+      text-align: left;
+    }
+    .dropdown-item {
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      color: #e0e0e6;
+      cursor: pointer;
+      border-bottom: 1px solid #22222a;
+    }
+    .dropdown-item:hover { background: #23232b; color: #fbc02d; }
+
+    .btn-confirm {
+      width: 100%;
+      padding: 12px;
+      background: #fbc02d;
+      color: #0f0f12;
+      font-weight: 800;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: transform 0.12s, opacity 0.12s;
+    }
+    .btn-confirm:hover { opacity: 0.94; transform: translateY(-1px); }
     .btn-confirm:active { background: #f57c00; color: #fff; }
   </style>
 </head>
 <body>
+  <div class="app-container">
+    <!-- MODAL SELECCIÓN DE VILLANO -->
+    <div class="modal-overlay" id="villain-modal">
+      <div class="modal-card">
+        <h2>Seleccionar Escenario</h2>
+        <p>Busca y selecciona el villano de la base de datos para cargar automáticamente los datos.</p>
 
-  <!-- MODAL SELECCIÓN DE VILLANO -->
-  <div class="modal-overlay" id="villain-modal">
-    <div class="modal-card">
-      <h2>Seleccionar Escenario</h2>
-      <p>Busca y selecciona el villano de la base de datos para cargar automáticamente los datos.</p>
-      
-      <div class="search-container">
-        <input type="text" class="modal-select" id="modal-villain-search" placeholder="🔍 Escribe para buscar villano o set..." autocomplete="off" oninput="filterVillains(this.value)">
-        <div class="dropdown-results" id="villains-dropdown"></div>
+        <div class="search-container">
+          <input type="text" class="modal-select" id="modal-villain-search" placeholder="🔍 Escribe para buscar villano o set..." autocomplete="off" oninput="filterVillains(this.value)">
+          <div class="dropdown-results" id="villains-dropdown"></div>
+        </div>
+
+        <button class="btn-confirm" onclick="confirmVillainSelection()">Cargar Escenario</button>
       </div>
-
-      <button class="btn-confirm" onclick="confirmVillainSelection()">Cargar Escenario</button>
     </div>
-  </div>
 
-  <header>
-    <h1>PANEL DE VILLANO</h1>
-    <div class="badge" id="room-badge">SALA: -</div>
-  </header>
+    <header>
+      <h1>Panel de Villano</h1>
+      <div class="top-bar">
+        <div class="badge" id="room-badge">SALA: -</div>
 
-  <!-- CONTROL DE JUGADORES -->
-  <div class="players-selector">
-    <span>Jugadores Totales:</span>
-    <div class="players-counter">
-      <button class="btn-qty" onclick="adjustPlayers(-1)">-</button>
-      <input type="number" class="input-players" id="players-count" value="1" min="1" onkeydown="if(event.key==='Enter') this.blur()" onchange="setPlayers(this.value)">
-      <button class="btn-qty" onclick="adjustPlayers(1)">+</button>
+        <!-- CONTROL DE JUGADORES -->
+        <div class="players-selector">
+          <span>👥 Jugadores:</span>
+          <div class="players-counter">
+            <button class="btn-qty" onclick="adjustPlayers(-1)">-</button>
+            <input type="number" class="input-players" id="players-count" value="1" min="1" onkeydown="if(event.key==='Enter') this.blur()" onchange="setPlayers(this.value)">
+            <button class="btn-qty" onclick="adjustPlayers(1)">+</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- BOTONES DE AVANCE DE ETAPA GLOBAL -->
+    <div class="stage-advance-container">
+      <button class="btn-stage" onclick="nextSchemeStage()">Siguiente Plan</button>
+      <button class="btn-stage" onclick="nextVillainStage()">Siguiente Villano</button>
     </div>
-  </div>
 
-  <!-- BOTONES DE AVANCE DE ETAPA GLOBAL -->
-  <div class="stage-advance-container">
-    <button class="btn-stage" onclick="nextSchemeStage()">Siguiente Plan</button>
-    <button class="btn-stage" onclick="nextVillainStage()">Siguiente Villano</button>
-  </div>
-
-  <!-- PLANES PRINCIPALES -->
-  <div class="section-title">
-    <span>Planes Principales</span>
-    <div class="btn-actions">
-      <button class="btn-action" onclick="removeScheme()">- Plan</button>
-      <button class="btn-action" onclick="addScheme()">+ Plan</button>
+    <!-- PLANES PRINCIPALES -->
+    <div class="section-title">
+      <span>Planes Principales</span>
+      <div class="btn-actions">
+        <button class="btn-action" onclick="removeScheme()">- Plan</button>
+        <button class="btn-action" onclick="addScheme()">+ Plan</button>
+      </div>
     </div>
-  </div>
-  <div class="schemes-list" id="schemes"></div>
+    <div class="schemes-list" id="schemes"></div>
 
-  <!-- VILLANOS Y ESBIRROS -->
-  <div class="section-title">
-    <span>Villanos y Esbirros</span>
-    <div class="btn-actions">
-      <button class="btn-action" onclick="removeVillain()">- Villano</button>
-      <button class="btn-action" onclick="addVillain()">+ Villano</button>
+    <!-- VILLANOS Y ESBIRROS -->
+    <div class="section-title">
+      <span>Villanos y Esbirros</span>
+      <div class="btn-actions">
+        <button class="btn-action" onclick="removeVillain()">- Villano</button>
+        <button class="btn-action" onclick="addVillain()">+ Villano</button>
+      </div>
     </div>
+    <div class="villains-list" id="villains"></div>
   </div>
-  <div class="villains-list" id="villains"></div>
 
   <script>
     const STORAGE_ROOM_KEY = 'marvel_villano_room';
@@ -222,7 +557,7 @@
       const barEl = document.getElementById(`vbar-${idx}`);
 
       if (displayEl) {
-        displayEl.innerHTML = `${currentHp} / <span style="color: #aaa; font-size: 2.2rem;">${maxVal}</span>`;
+        displayEl.innerHTML = `${currentHp} / <span style="color: #888; font-size: 2rem;">${maxVal}</span>`;
       }
       if (barEl) {
         // Barra inversa: se vacía conforme baja la vida actual respecto al máximo manual
@@ -255,7 +590,7 @@
         const villano = (v.villainName || '').toLowerCase().replace(/_/g, ' ');
         const plan = (v.mainSchemes && v.mainSchemes[0] && v.mainSchemes[0].name ? v.mainSchemes[0].name : '').toLowerCase().replace(/_/g, ' ');
         const key = (v.key || '').toLowerCase().replace(/_/g, ' ');
-        
+
         return villano.includes(text) || plan.includes(text) || key.includes(text);
       });
 
@@ -270,10 +605,10 @@
         const villano = v.villainName || 'Villano';
         const plan = v.mainSchemes && v.mainSchemes[0] && v.mainSchemes[0].name ? ` — ${v.mainSchemes[0].name}` : '';
         item.textContent = `${villano}${plan} [set: ${v.key}]`;
-        
+
         item.onclick = () => {
           document.getElementById('modal-villain-search').value = `${villano}${plan}`;
-          selectedPresetKey = v.key; 
+          selectedPresetKey = v.key;
           dropdown.style.display = 'none';
         };
 
@@ -334,17 +669,17 @@
 
         card.innerHTML = `
           ${schemes.length > 1 ? `<button class="btn-del" onclick="removeSchemeAt(${idx})">✕</button>` : ''}
-          
-          <input class="input-name" id="sname-${idx}" value="${schemeTitle}" placeholder="Nombre del Plan" 
-            onkeydown="if(event.key==='Enter') this.blur()" 
+
+          <input class="input-name" id="sname-${idx}" value="${schemeTitle}" placeholder="Nombre del Plan"
+            onkeydown="if(event.key==='Enter') this.blur()"
             onchange="updateSchemeName(${idx}, this.value)">
-          
-          <div class="hp-display" id="sthreat-${idx}">${currentThreat} / <span style="color: #aaa; font-size: 2.2rem;">${thresholdTotal}</span></div>
+
+          <div class="hp-display" id="sthreat-${idx}">${currentThreat} / <span style="color: #888; font-size: 2rem;">${thresholdTotal}</span></div>
 
           <div class="progress-track">
             <div class="progress-fill" id="sbar-${idx}" style="width: ${schemePct}%;"></div>
           </div>
-          
+
           <div class="btn-grid">
             <button class="btn-minus" onclick="changeSchemeThreat(${idx}, -1)">-1</button>
             <button class="btn-plus" onclick="changeSchemeThreat(${idx}, 1)">+1</button>
@@ -357,14 +692,14 @@
           <div class="base-controls-row">
             <div class="base-control-item">
               <span>Amenaza Base / Jugador</span>
-              <input type="number" class="input-base-hp" id="sbase-${idx}" value="${s.baseThreat || 1}" min="1" 
-                onkeydown="if(event.key==='Enter') this.blur()" 
+              <input type="number" class="input-base-hp" id="sbase-${idx}" value="${s.baseThreat || 1}" min="1"
+                onkeydown="if(event.key==='Enter') this.blur()"
                 onchange="updateSchemeBaseThreat(${idx}, this.value)">
             </div>
             <div class="base-control-item">
               <span>Umbral / Jugador</span>
-              <input type="number" class="input-base-hp" id="sthreshold-${idx}" value="${baseThreshold}" min="1" 
-                onkeydown="if(event.key==='Enter') this.blur()" 
+              <input type="number" class="input-base-hp" id="sthreshold-${idx}" value="${baseThreshold}" min="1"
+                onkeydown="if(event.key==='Enter') this.blur()"
                 onchange="updateSchemeThresholdBase(${idx}, this.value)">
             </div>
           </div>
@@ -396,17 +731,17 @@
 
         card.innerHTML = `
           ${villains.length > 1 ? `<button class="btn-del" onclick="removeVillainAt(${idx})">✕</button>` : ''}
-          
-          <input class="input-name" id="vname-${idx}" value="${villainTitle}" placeholder="Nombre del Villano" 
-            onkeydown="if(event.key==='Enter') this.blur()" 
+
+          <input class="input-name" id="vname-${idx}" value="${villainTitle}" placeholder="Nombre del Villano"
+            onkeydown="if(event.key==='Enter') this.blur()"
             onchange="updateVillainName(${idx}, this.value)">
-          
-          <div class="hp-display" id="vhp-${idx}">${currentHp} / <span style="color: #aaa; font-size: 2.2rem;">${maxVal}</span></div>
+
+          <div class="hp-display" id="vhp-${idx}">${currentHp} / <span style="color: #888; font-size: 2rem;">${maxVal}</span></div>
 
           <div class="progress-track">
             <div class="progress-fill" id="vbar-${idx}" style="width: ${hpPct}%;"></div>
           </div>
-          
+
           <div class="btn-grid">
             <button class="btn-minus" onclick="changeVillainHP(${idx}, -1)">-1</button>
             <button class="btn-plus" onclick="changeVillainHP(${idx}, 1)">+1</button>
@@ -416,18 +751,18 @@
             <button class="btn-plus" onclick="changeVillainHP(${idx}, 10)">+10</button>
           </div>
 
-          <div class="base-controls-row" style="margin-top: 10px;">
+          <div class="base-controls-row">
             <div class="base-control-item">
               <span>Máximo Vida</span>
-              <input type="number" class="input-base-hp" id="vmax-${idx}" value="${maxVal}" min="1" 
-                onkeydown="if(event.key==='Enter') this.blur()" 
+              <input type="number" class="input-base-hp" id="vmax-${idx}" value="${maxVal}" min="1"
+                onkeydown="if(event.key==='Enter') this.blur()"
                 oninput="setManualVillainMax(${idx}, this.value)"
                 onchange="setManualVillainMax(${idx}, this.value)">
             </div>
             <div class="base-control-item">
               <span>HP Base por Jugador</span>
-              <input type="number" class="input-base-hp" id="vbase-${idx}" value="${v.baseHp || 10}" min="1" 
-                onkeydown="if(event.key==='Enter') this.blur()" 
+              <input type="number" class="input-base-hp" id="vbase-${idx}" value="${v.baseHp || 10}" min="1"
+                onkeydown="if(event.key==='Enter') this.blur()"
                 onchange="updateBaseHP(${idx}, this.value)">
             </div>
           </div>
@@ -439,8 +774,8 @@
     function confirmVillainSelection() {
       if (!selectedPresetKey) {
         const typedText = document.getElementById('modal-villain-search').value.toLowerCase().trim().replace(/_/g, ' ');
-        const found = globalDatabase.find(v => 
-          (v.key || '').toLowerCase().replace(/_/g, ' ') === typedText || 
+        const found = globalDatabase.find(v =>
+          (v.key || '').toLowerCase().replace(/_/g, ' ') === typedText ||
           (v.villainName || '').toLowerCase().replace(/_/g, ' ').includes(typedText)
         );
         if (found) {
@@ -476,7 +811,7 @@
     function updateSchemeBaseThreat(index, baseThreat) { socket.emit('update_scheme', { action: 'change_base_threat', index, baseThreat: parseInt(baseThreat) || 1 }); }
     function updateSchemeThresholdBase(index, baseThreshold) { socket.emit('update_scheme', { action: 'change_threshold', index, baseThreshold: parseInt(baseThreshold) || 7 }); }
     function addScheme() { socket.emit('update_scheme', { action: 'add' }); }
-    function removeScheme() { 
+    function removeScheme() {
       const container = document.getElementById('schemes');
       if (container.children.length > 1) {
         socket.emit('update_scheme', { action: 'remove', index: container.children.length - 1 });
@@ -492,7 +827,7 @@
     }
 
     function addVillain() { socket.emit('update_villain', { action: 'add' }); }
-    function removeVillain() { 
+    function removeVillain() {
       const container = document.getElementById('villains');
       if (container.children.length > 1) {
         socket.emit('update_villain', { action: 'remove', index: container.children.length - 1 });
