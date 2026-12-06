@@ -141,6 +141,16 @@
     .doom-panel .fraction .current { color: #ce93d8; }
     .doom-panel.danger .fraction .current { color: #ef5350; }
 
+    .below-number-base {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #aaa;
+    }
+
     .progress-track {
       width: 100%;
       height: 10px;
@@ -148,34 +158,6 @@
       border-radius: 999px;
       overflow: hidden;
       margin-bottom: 18px;
-    }
-    .clues-panel .progress-track,
-    .enemy-panel .progress-track {
-      position: relative;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .clues-panel .progress-fill,
-    .enemy-panel .progress-fill {
-      position: absolute;
-      left: 0;
-      top: 0;
-      z-index: 1;
-    }
-    .clues-panel .fraction,
-    .enemy-panel .fraction {
-      position: relative;
-      z-index: 2;
-      margin: 0;
-      font-size: 1.45rem;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-    }
-    .clues-panel .fraction span.max,
-    .enemy-panel .fraction span.max {
-      color: #e0e0e0;
-      font-size: 1.15rem;
     }
     .progress-fill {
       height: 100%;
@@ -251,10 +233,20 @@
       color: #aaa;
       flex-wrap: wrap;
     }
+    .investigator-icon {
+      display: inline-flex;
+      align-items: center;
+      color: #66bb6a;
+    }
     .doom-squid-icon {
       display: inline-flex;
       align-items: center;
       color: #ce93d8;
+    }
+    .enemy-hp-icon {
+      display: inline-flex;
+      align-items: center;
+      color: #ef5350;
     }
     .btn-mini {
       width: 28px;
@@ -332,11 +324,33 @@
       <div>
         <h2>🔍 Pistas</h2>
 
+        <div class="fraction">
+          <span class="current" id="clues-current">0</span><span class="max"> / <span id="clues-max">0</span></span>
+        </div>
+
+        <div class="below-number-base">
+          <span class="investigator-icon" title="Pistas base por investigador (a mano)" aria-label="Pistas base por investigador">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10h16"></path>
+              <path d="M7 10l1.5-5.5a1 1 0 0 1 1-.7h5a1 1 0 0 1 1 .7L17 10"></path>
+              <path d="M8.5 10v2.5a3.5 3.5 0 0 0 7 0V10"></path>
+              <circle cx="17.5" cy="17.5" r="2.7"></circle>
+              <path d="M19.5 19.5L22 22"></path>
+            </svg>
+          </span>
+          <input
+            type="number"
+            min="0"
+            placeholder="0"
+            class="num-input"
+            id="base-clues-input"
+            oninput="fijarDesdeInput('baseClues', this.value)"
+            onkeydown="if(event.key==='Enter'){ fijarDesdeInput('baseClues', this.value); this.blur(); }"
+          >
+        </div>
+
         <div class="progress-track">
           <div class="progress-fill clues-red" id="clues-bar"></div>
-          <div class="fraction">
-            <span class="current" id="clues-current">0</span><span class="max"> / <span id="clues-max">0</span></span>
-          </div>
         </div>
       </div>
 
@@ -375,11 +389,25 @@
         >
         <p class="subtitle-scale" id="enemy-scale-desc"></p>
 
+        <div class="fraction">
+          <span class="current" id="enemy-current">-</span><span class="max"> / <span id="enemy-max">-</span></span>
+        </div>
+
+        <div class="below-number-base">
+          <span class="enemy-hp-icon" title="Vida base por jugador (a mano)" aria-label="Vida base por jugador">❤️</span>
+          <input
+            type="number"
+            min="0"
+            placeholder="—"
+            class="num-input"
+            id="base-enemy-hp-input"
+            oninput="fijarVidaBaseEnemigo(this.value)"
+            onkeydown="if(event.key==='Enter'){ fijarVidaBaseEnemigo(this.value); this.blur(); }"
+          >
+        </div>
+
         <div class="progress-track">
           <div class="progress-fill hp-green" id="enemy-bar"></div>
-          <div class="fraction">
-            <span class="current" id="enemy-current">-</span><span class="max"> / <span id="enemy-max">-</span></span>
-          </div>
         </div>
       </div>
 
@@ -503,19 +531,19 @@
 
     function obtenerEstiloPistas(current, max) {
       if (max <= 0) {
-        return { pct: 0, barClass: 'clues-green', textColor: '#fff' };
+        return { pct: 0, barClass: 'clues-green', textColor: '#66bb6a' };
       }
       if (current >= max) {
-        return { pct: 100, barClass: 'clues-green', textColor: '#fff' };
+        return { pct: 100, barClass: 'clues-green', textColor: '#66bb6a' };
       }
       const pct = Math.max(0, Math.min(99, Math.round((current / max) * 100)));
       if (pct >= 76) {
-        return { pct, barClass: 'clues-orange', textColor: '#fff' };
+        return { pct, barClass: 'clues-orange', textColor: '#ffa726' };
       }
       if (pct >= 51) {
-        return { pct, barClass: 'clues-yellow', textColor: '#fff' };
+        return { pct, barClass: 'clues-yellow', textColor: '#fbc02d' };
       }
-      return { pct, barClass: 'clues-red', textColor: '#fff' };
+      return { pct, barClass: 'clues-red', textColor: '#ef5350' };
     }
 
     function obtenerClaseBarraVida(pct) {
@@ -526,6 +554,7 @@
 
     function renderizarEnemigo() {
       const nameInput = document.getElementById('enemy-name-input');
+      const baseHpInput = document.getElementById('base-enemy-hp-input');
       const currentEl = document.getElementById('enemy-current');
       const maxEl = document.getElementById('enemy-max');
       const midEl = document.getElementById('enemy-mid-val');
@@ -536,11 +565,15 @@
         nameInput.value = enemyState.name || '???';
       }
 
+      if (document.activeElement !== baseHpInput) {
+        baseHpInput.value = enemyState.baseHp === null ? '' : enemyState.baseHp;
+      }
+
       if (enemyState.baseHp === null || enemyState.baseHp === undefined) {
         currentEl.textContent = '-';
         maxEl.textContent = '-';
         midEl.textContent = '-';
-        currentEl.style.color = '#fff';
+        currentEl.style.color = '#888';
         scaleDescEl.textContent = '';
         barEl.style.width = '0%';
         barEl.className = 'progress-fill hp-green';
@@ -565,7 +598,14 @@
       barEl.style.width = `${pct}%`;
       const colorClass = obtenerClaseBarraVida(pct);
       barEl.className = `progress-fill ${colorClass}`;
-      currentEl.style.color = '#fff';
+
+      if (colorClass === 'hp-green') {
+        currentEl.style.color = '#66bb6a';
+      } else if (colorClass === 'hp-yellow') {
+        currentEl.style.color = '#fbc02d';
+      } else {
+        currentEl.style.color = '#ef5350';
+      }
     }
 
     function emitirEstadoEnemigo() {
@@ -577,6 +617,26 @@
 
     function actualizarNombreEnemigo(nuevoNombre) {
       enemyState.name = nuevoNombre;
+      renderizarEnemigo();
+      emitirEstadoEnemigo();
+    }
+
+    function fijarVidaBaseEnemigo(rawVal) {
+      const trimmed = String(rawVal).trim();
+      if (trimmed === '') {
+        enemyState.baseHp = null;
+        enemyState.currentHp = null;
+        renderizarEnemigo();
+        emitirEstadoEnemigo();
+        return;
+      }
+
+      const parsed = parseInt(trimmed, 10);
+      if (Number.isNaN(parsed)) return;
+
+      const clampedBase = Math.max(0, parsed);
+      enemyState.baseHp = clampedBase;
+      enemyState.currentHp = clampedBase * currentPlayers;
       renderizarEnemigo();
       emitirEstadoEnemigo();
     }
@@ -620,6 +680,11 @@
       cluesCurrentEl.textContent = cluesCurrent;
       cluesMidEl.textContent = cluesCurrent;
       document.getElementById('clues-max').textContent = cluesMax;
+
+      const baseCluesInput = document.getElementById('base-clues-input');
+      if (document.activeElement !== baseCluesInput) {
+        baseCluesInput.value = baseClues;
+      }
 
       const cluesStyle = obtenerEstiloPistas(cluesCurrent, cluesMax);
       cluesBarEl.style.width = `${cluesStyle.pct}%`;
