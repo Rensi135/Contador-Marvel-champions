@@ -66,9 +66,9 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 20px;
-      max-width: 620px;
+      max-width: 640px;
       width: 100%;
     }
     .panel {
@@ -77,6 +77,9 @@
       border-radius: 16px;
       padding: 24px 20px;
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
     .panel.clues-panel {
       border-top: 4px solid #2e7d32;
@@ -88,47 +91,46 @@
       font-size: 1.1rem;
       text-transform: uppercase;
       letter-spacing: 1px;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       color: #ddd;
     }
-    .scaled-info {
-      background: #121216;
-      border: 1px solid #25252e;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-      color: #bbb;
-      margin-bottom: 8px;
-    }
-    .scaled-info strong {
-      color: #fff;
-      font-size: 1rem;
-    }
-    .base-controls {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+    .subtitle-scale {
       font-size: 0.8rem;
-      color: #999;
-      margin-bottom: 12px;
+      color: #9aa0a6;
+      margin-bottom: 14px;
     }
-    .btn-mini {
-      width: 26px;
-      height: 26px;
-      font-size: 0.95rem;
-      background: #23232b;
-      border: 1px solid #343440;
-      border-radius: 6px;
-    }
-    .count {
-      font-size: 3.8rem;
+    .fraction {
+      font-size: 3.1rem;
       font-weight: 800;
-      line-height: 1;
-      margin: 12px 0 20px;
+      line-height: 1.1;
+      margin: 6px 0 12px;
     }
-    .clues-panel .count { color: #66bb6a; }
-    .doom-panel .count { color: #ce93d8; }
+    .fraction span.target {
+      color: #888;
+      font-size: 2.1rem;
+      font-weight: 700;
+    }
+    .clues-panel .fraction .current { color: #66bb6a; }
+    .doom-panel .fraction .current { color: #ce93d8; }
+    .doom-panel.danger .fraction .current { color: #ef5350; }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #23232a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+    .clues-panel .progress-fill { background: #43a047; }
+    .doom-panel .progress-fill { background: #8e24aa; }
+    .doom-panel.danger .progress-fill { background: #e53935; }
+
     .controls {
       display: flex;
       gap: 12px;
@@ -145,20 +147,56 @@
     button:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn-step {
       width: 64px;
-      height: 54px;
+      height: 52px;
       font-size: 1.6rem;
       background: #26262e;
       border: 1px solid #383844;
     }
     .btn-plus-clue { background: #2e7d32; }
     .btn-plus-doom { background: #6a1b9a; }
+
+    .footer-config {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #262630;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .config-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #aaa;
+    }
+    .btn-mini {
+      width: 28px;
+      height: 28px;
+      font-size: 1rem;
+      background: #23232b;
+      border: 1px solid #343440;
+      border-radius: 6px;
+    }
+    .num-input {
+      width: 56px;
+      padding: 5px 6px;
+      background: #222229;
+      border: 1px solid #383844;
+      border-radius: 6px;
+      color: #fff;
+      text-align: center;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
     .btn-reset {
-      margin-top: 14px;
       background: transparent;
       border: 1px solid #333;
       color: #999;
-      padding: 8px 14px;
-      font-size: 0.8rem;
+      padding: 6px 12px;
+      font-size: 0.78rem;
     }
     .btn-home {
       background: #18181c;
@@ -186,46 +224,66 @@
   </div>
 
   <div class="grid">
-    <!-- RECUADRO DE PISTAS -->
+    <!-- RECUADRO DE PISTAS (ESCALA POR JUGADORES) -->
     <div class="panel clues-panel">
-      <h2>🔍 Pistas</h2>
+      <div>
+        <h2>🔍 Pistas</h2>
+        <div class="subtitle-scale" id="clues-scale-desc">2 × 1 jugador</div>
 
-      <div class="scaled-info">
-        Escalado: <span id="clues-base-label">2</span> × <span id="clues-players-label">1</span> = <strong id="clues-scaled-total">2</strong>
-      </div>
-      <div class="base-controls">
-        <span>Base/jug:</span>
-        <button class="btn-mini" onclick="cambiar('baseClues', -1)">-</button>
-        <button class="btn-mini" onclick="cambiar('baseClues', 1)">+</button>
+        <div class="fraction">
+          <span class="current" id="clues-current">0</span><span class="target"> / <span id="clues-target">2</span></span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="clues-bar"></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn-step" onclick="cambiar('clues', -1)">-</button>
+          <button class="btn-step btn-plus-clue" onclick="cambiar('clues', 1)">+</button>
+        </div>
       </div>
 
-      <div class="count" id="clues-value">0</div>
-      <div class="controls">
-        <button class="btn-step" onclick="cambiar('clues', -1)">-</button>
-        <button class="btn-step btn-plus-clue" onclick="cambiar('clues', 1)">+</button>
+      <div class="footer-config">
+        <div class="config-row">
+          <span>Pistas/jug:</span>
+          <button class="btn-mini" onclick="cambiar('baseClues', -1)">-</button>
+          <input type="number" min="0" class="num-input" id="base-clues-input" onchange="fijarDesdeInput('baseClues', this.value)">
+          <button class="btn-mini" onclick="cambiar('baseClues', 1)">+</button>
+        </div>
+        <button class="btn-reset" onclick="fijar('clues', 0)">Reiniciar pistas a 0</button>
       </div>
-      <button class="btn-reset" onclick="fijar('clues', 0)">Reiniciar a 0</button>
     </div>
 
-    <!-- RECUADRO DE PERDICIÓN -->
-    <div class="panel doom-panel">
-      <h2>🕯️ Perdición</h2>
+    <!-- RECUADRO DE PERDICIÓN (VALOR FIJO) -->
+    <div class="panel doom-panel" id="doom-panel">
+      <div>
+        <h2>🕯️ Perdición</h2>
+        <div class="subtitle-scale">Umbral fijo del plan</div>
 
-      <div class="scaled-info">
-        Escalado: <span id="doom-base-label">3</span> × <span id="doom-players-label">1</span> = <strong id="doom-scaled-total">3</strong>
-      </div>
-      <div class="base-controls">
-        <span>Base/jug:</span>
-        <button class="btn-mini" onclick="cambiar('baseDoom', -1)">-</button>
-        <button class="btn-mini" onclick="cambiar('baseDoom', 1)">+</button>
+        <div class="fraction">
+          <span class="current" id="doom-current">0</span><span class="target"> / <span id="doom-target">6</span></span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="doom-bar"></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn-step" onclick="cambiar('doom', -1)">-</button>
+          <button class="btn-step btn-plus-doom" onclick="cambiar('doom', 1)">+</button>
+        </div>
       </div>
 
-      <div class="count" id="doom-value">0</div>
-      <div class="controls">
-        <button class="btn-step" onclick="cambiar('doom', -1)">-</button>
-        <button class="btn-step btn-plus-doom" onclick="cambiar('doom', 1)">+</button>
+      <div class="footer-config">
+        <div class="config-row">
+          <span>Límite plan:</span>
+          <button class="btn-mini" onclick="cambiar('doomThreshold', -1)">-</button>
+          <input type="number" min="1" class="num-input" id="doom-threshold-input" onchange="fijarDesdeInput('doomThreshold', this.value)">
+          <button class="btn-mini" onclick="cambiar('doomThreshold', 1)">+</button>
+        </div>
+        <button class="btn-reset" onclick="fijar('doom', 0)">Reiniciar perdición a 0</button>
       </div>
-      <button class="btn-reset" onclick="fijar('doom', 0)">Reiniciar a 0</button>
     </div>
   </div>
 
@@ -254,20 +312,43 @@
       if (!room || !room.arkham) return;
 
       currentPlayers = Math.max(1, parseInt(room.players, 10) || 1);
+      const cluesCurrent = room.arkham.clues ?? 0;
       const baseClues = room.arkham.baseClues ?? 0;
-      const baseDoom = room.arkham.baseDoom ?? 0;
+      const cluesTarget = baseClues * currentPlayers;
+
+      const doomCurrent = room.arkham.doom ?? 0;
+      const doomTarget = Math.max(1, room.arkham.doomThreshold ?? 6);
 
       document.getElementById('players-count').textContent = currentPlayers;
 
-      document.getElementById('clues-base-label').textContent = baseClues;
-      document.getElementById('clues-players-label').textContent = currentPlayers;
-      document.getElementById('clues-scaled-total').textContent = baseClues * currentPlayers;
-      document.getElementById('clues-value').textContent = room.arkham.clues ?? 0;
+      // Pistas escalonadas
+      document.getElementById('clues-scale-desc').textContent =
+        `${baseClues} × ${currentPlayers} ${currentPlayers === 1 ? 'jugador' : 'jugadores'}`;
+      document.getElementById('clues-current').textContent = cluesCurrent;
+      document.getElementById('clues-target').textContent = cluesTarget;
 
-      document.getElementById('doom-base-label').textContent = baseDoom;
-      document.getElementById('doom-players-label').textContent = currentPlayers;
-      document.getElementById('doom-scaled-total').textContent = baseDoom * currentPlayers;
-      document.getElementById('doom-value').textContent = room.arkham.doom ?? 0;
+      const baseCluesInput = document.getElementById('base-clues-input');
+      if (document.activeElement !== baseCluesInput) {
+        baseCluesInput.value = baseClues;
+      }
+
+      const cluesPct = cluesTarget > 0 ? Math.min(100, Math.round((cluesCurrent / cluesTarget) * 100)) : 0;
+      document.getElementById('clues-bar').style.width = `${cluesPct}%`;
+
+      // Perdición fija
+      document.getElementById('doom-current').textContent = doomCurrent;
+      document.getElementById('doom-target').textContent = doomTarget;
+
+      const doomInput = document.getElementById('doom-threshold-input');
+      if (document.activeElement !== doomInput) {
+        doomInput.value = doomTarget;
+      }
+
+      const doomPct = doomTarget > 0 ? Math.min(100, Math.round((doomCurrent / doomTarget) * 100)) : 0;
+      document.getElementById('doom-bar').style.width = `${doomPct}%`;
+
+      const doomPanel = document.getElementById('doom-panel');
+      doomPanel.classList.toggle('danger', doomCurrent >= doomTarget);
     });
 
     function cambiarJugadores(delta) {
@@ -281,6 +362,13 @@
 
     function fijar(target, value) {
       socket.emit('update_arkham_state', { target, value });
+    }
+
+    function fijarDesdeInput(target, rawVal) {
+      const parsed = parseInt(rawVal, 10);
+      if (Number.isNaN(parsed)) return;
+      const minVal = target === 'doomThreshold' ? 1 : 0;
+      socket.emit('update_arkham_state', { target, value: Math.max(minVal, parsed) });
     }
   </script>
 </body>
