@@ -521,7 +521,8 @@
     let selectedPresetKey = '';
     let lastSelectedVillain = '';
     let lastPlayersCount = 1;
-    let lastSchemesBases = '';
+    let lastSchemesSignature = '';
+    let pendingPlayerScale = false;
 
     const manualSchemeThreat = {};
     const manualVillainMax = {};
@@ -700,11 +701,11 @@
       const villains = data.villains || [];
       const schemes = data.schemes || [];
       const currentSelectedVillain = data.selectedVillain || '';
-      const currentBasesSig = schemes.map(s => `${s.name || ''}|${s.stage || ''}|${s.baseThreat ?? s.base_threat ?? 0}`).join('||');
+      const currentSchemesSig = schemes.map(s => `${s.name || ''}|${s.stage || ''}|${s.baseThreat ?? s.base_threat ?? 0}|${s.baseThreshold ?? s.base_threshold ?? 7}`).join('||');
 
       const villainChanged = currentSelectedVillain !== lastSelectedVillain;
-      const playersChanged = players !== lastPlayersCount;
-      const basesChanged = currentBasesSig !== lastSchemesBases;
+      const playersChanged = players !== lastPlayersCount || pendingPlayerScale;
+      const schemesChanged = currentSchemesSig !== lastSchemesSignature;
 
       if (villainChanged) {
         Object.keys(manualSchemeThreat).forEach(k => delete manualSchemeThreat[k]);
@@ -712,7 +713,8 @@
         lastSelectedVillain = currentSelectedVillain;
       }
       lastPlayersCount = players;
-      lastSchemesBases = currentBasesSig;
+      lastSchemesSignature = currentSchemesSig;
+      pendingPlayerScale = false;
 
       const schemesContainer = document.getElementById('schemes');
       schemesContainer.innerHTML = '';
@@ -722,7 +724,7 @@
         const scaledThreat = baseThreat * players;
         const serverThreat = Number(s.threat ?? s.current ?? s.value ?? 0) || 0;
 
-        if (villainChanged || playersChanged || basesChanged) {
+        if (villainChanged || playersChanged || schemesChanged) {
           manualSchemeThreat[idx] = scaledThreat;
           if (baseThreat > 0 && serverThreat !== scaledThreat) {
             socket.emit('update_scheme', {
@@ -872,6 +874,7 @@
     }
 
     function aplicarMultiplicacionPorJugadores(newQty) {
+      pendingPlayerScale = true;
       lastPlayersCount = newQty;
       const schemeCards = document.querySelectorAll('#schemes .card.threat');
       schemeCards.forEach((card, idx) => {
@@ -906,7 +909,11 @@
       socket.emit('update_players', { players: p });
     }
 
-    function nextSchemeStage() { socket.emit('next_scheme_stage'); }
+    function nextSchemeStage() {
+      pendingPlayerScale = true;
+      socket.emit('next_scheme_stage');
+    }
+
     function nextVillainStage() { socket.emit('next_villain_stage'); }
 
     function changeSchemeThreat(index, delta) {
