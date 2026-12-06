@@ -165,10 +165,23 @@ loadDatabase();
 
 const rooms = {};
 
-function createRoomState(hostSocketId, game = 'marvel') {
-  if (game === 'arkham') {
+function normalizeGame(game) {
+  return game === 'arkham' ? 'arkham' : 'marvel';
+}
+
+function getRoomKey(roomCode, game) {
+  const cleanCode = String(roomCode || '').trim().toUpperCase();
+  const cleanGame = normalizeGame(game);
+  return `${cleanGame.toUpperCase()}:${cleanCode}`;
+}
+
+function createRoomState(hostSocketId, game = 'marvel', roomCode = '') {
+  const normalizedGame = normalizeGame(game);
+
+  if (normalizedGame === 'arkham') {
     return {
       hostId: hostSocketId,
+      roomCode: roomCode,
       game: 'arkham',
       players: 1,
       arkham: {
@@ -182,6 +195,7 @@ function createRoomState(hostSocketId, game = 'marvel') {
 
   return {
     hostId: hostSocketId,
+    roomCode: roomCode,
     game: 'marvel',
     selectedVillain: null,
     players: 1,
@@ -196,26 +210,31 @@ function createRoomState(hostSocketId, game = 'marvel') {
 io.on('connection', (socket) => {
 
   socket.on('join_room', ({ roomCode, game }) => {
-    const requestedGame = game === 'arkham' ? 'arkham' : 'marvel';
-    const defaultCode = requestedGame === 'arkham' ? 'ARKH' : 'MARV';
-    const code = roomCode ? roomCode.toUpperCase() : defaultCode;
-    if (socket.roomCode) socket.leave(socket.roomCode);
-    
-    socket.join(code);
-    socket.roomCode = code;
+    const cleanCode = roomCode ? String(roomCode).trim().toUpperCase() : '';
+    if (!cleanCode) return;
+
+    const requestedGame = normalizeGame(game);
+    const roomKey = getRoomKey(cleanCode, requestedGame);
+
+    if (socket.roomKey) socket.leave(socket.roomKey);
+
+    socket.join(roomKey);
+    socket.roomKey = roomKey;
+    socket.roomCode = cleanCode;
 
     let isHost = false;
 
-    if (!rooms[code]) {
-      rooms[code] = createRoomState(socket.id, requestedGame);
+    if (!rooms[roomKey]) {
+      rooms[roomKey] = createRoomState(socket.id, requestedGame, cleanCode);
       isHost = true;
-    } else if (rooms[code].hostId === socket.id) {
+    } else if (rooms[roomKey].hostId === socket.id) {
       isHost = true;
     }
 
-    const room = rooms[code];
-    if (!room.game) room.game = requestedGame;
-    
+    const room = rooms[roomKey];
+    room.game = requestedGame;
+    room.roomCode = cleanCode;
+
     if (room.game === 'marvel') {
       if (!room.schemes) room.schemes = [{ name: 'Plan Principal', stage: '', baseThreat: 1, baseThreshold: 7, current: 1 }];
       if (!room.villains) room.villains = [{ id: 'v1', name: 'Seleccionar Villano', baseHp: 10, hp: 10 }];
@@ -234,14 +253,15 @@ io.on('connection', (socket) => {
       database: (isHost && room.game === 'marvel') ? Object.values(presetDatabase) : [] 
     });
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   socket.on('select_preset', ({ presetKey }) => {
-    const code = socket.roomCode;
-    if (!code || !rooms[code]) return;
+    const roomKey = socket.roomKey;
+    if (!roomKey || !rooms[roomKey]) return;
 
-    const room = rooms[code];
+    const room = rooms[roomKey];
+    if (room.game !== 'marvel') return;
 
     if (room.hostId !== socket.id) {
       return socket.emit('error_message', 'Solo el anfitrión de la sala puede seleccionar el villano.');
@@ -292,31 +312,31 @@ io.on('connection', (socket) => {
       current: preset.mainScheme.baseThreat * playerCount
     }];
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   socket.on('update_players', ({ players }) => {
-    const code = socket.roomCode;
-    if (!code || !rooms[code]) return;
+    const roomKey = socket.roomKey;
+    if (!roomKey || !rooms[roomKey]) return;
 
-    const room = rooms[code];
+    const room = rooms[roomKey];
     const newCount = Math.max(1, parseInt(players, 10) || 1);
     room.players = newCount;
 
-    if (room.villains) {
+    if (room.game === 'marvel' && room.villains) {
       room.villains.forEach(v => {
         v.hp = (v.baseHp || 10) * newCount;
       });
     }
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   socket.on('update_arkham_state', ({ target, delta, value }) => {
-    const code = socket.roomCode;
-    if (!code || !rooms[code]) return;
+    const roomKey = socket.roomKey;
+    if (!roomKey || !rooms[roomKey]) return;
 
-    const room = rooms[code];
+    const room = rooms[roomKey];
     if (room.game !== 'arkham') return;
     if (!room.arkham) room.arkham = { clues: 0, doom: 0, baseClues: 2, baseDoom: 3 };
 
@@ -329,14 +349,16 @@ io.on('connection', (socket) => {
       room.arkham[target] = Math.max(0, (room.arkham[target] || 0) + delta);
     }
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   // AVANCE DE ETAPA DINÁMICO Y ESCALABLE PARA PLANES
   socket.on('next_scheme_stage', () => {
-    const code = socket.roomCode;
-    if (!code || !rooms[code]) return;
-    const room = rooms[code];
+    const roomKey = socket.roomKey;
+    if (!roomKey || !rooms[roomKey]) return;
+    const room = rooms[roomKey];
+    if (room.game !== 'marvel') return;
+
     const preset = presetDatabase[room.selectedVillain];
     if (!preset || !preset.rawSchemes) return;
 
@@ -349,7 +371,6 @@ io.on('connection', (socket) => {
     const getNextSchemeStage = (current) => {
       const cur = String(current || '1A').trim().toUpperCase();
       
-      // Si es Ataque a la Mansión, forzamos que el siguiente salto directo desde cualquier etapa 1 sea 2B (omitiendo 2A)
       if (preset.isMansionAttack) {
         return '2B';
       }
@@ -376,7 +397,6 @@ io.on('connection', (socket) => {
 
       let nextCard = null;
 
-      // REGLA MANSION_ATTACK: Elección aleatoria entre las cartas 2B sin repetir
       if (preset.isMansionAttack) {
         const available2BCards = preset.rawSchemes.filter(s => {
           const sStage = String(s.stage || s.stage_code || '').toUpperCase();
@@ -389,7 +409,6 @@ io.on('connection', (socket) => {
           nextCard = available2BCards[randomIndex];
           room.usedMansionSchemes.push(nextCard.name);
         } else {
-          // Si ya se usaron todos los planes 2B, reinicia el pozo de selección
           const all2BCards = preset.rawSchemes.filter(s => String(s.stage || s.stage_code || '').toUpperCase() === '2B');
           if (all2BCards.length > 0) {
             const randomIndex = Math.floor(Math.random() * all2BCards.length);
@@ -431,14 +450,16 @@ io.on('connection', (socket) => {
       }
     });
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   // AVANCE DE ETAPA DINÁMICO Y ESCALABLE PARA VILLANOS (ROMANOS Y LETRAS)
   socket.on('next_villain_stage', () => {
-    const code = socket.roomCode;
-    if (!code || !rooms[code]) return;
-    const room = rooms[code];
+    const roomKey = socket.roomKey;
+    if (!roomKey || !rooms[roomKey]) return;
+    const room = rooms[roomKey];
+    if (room.game !== 'marvel') return;
+
     const preset = presetDatabase[room.selectedVillain];
     if (!preset || !preset.rawVillains) return;
     const playerCount = room.players || 1;
@@ -517,14 +538,15 @@ io.on('connection', (socket) => {
       }
     });
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   socket.on('update_scheme', (data) => {
-    const code = socket.roomCode;
-    if (!code || !rooms[code]) return;
+    const roomKey = socket.roomKey;
+    if (!roomKey || !rooms[roomKey]) return;
 
-    const room = rooms[code];
+    const room = rooms[roomKey];
+    if (room.game !== 'marvel') return;
     if (!room.schemes) room.schemes = [];
     const { action, index, delta, name, baseThreat, baseThreshold } = data;
 
@@ -565,14 +587,15 @@ io.on('connection', (socket) => {
         break;
     }
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   socket.on('update_villain', (data) => {
-    const code = socket.roomCode;
-    if (!code || !rooms[code]) return;
+    const roomKey = socket.roomKey;
+    if (!roomKey || !rooms[roomKey]) return;
 
-    const room = rooms[code];
+    const room = rooms[roomKey];
+    if (room.game !== 'marvel') return;
     if (!room.villains) room.villains = [];
     const { action, index, delta, name, baseHp } = data;
 
@@ -615,22 +638,23 @@ io.on('connection', (socket) => {
         break;
     }
 
-    io.to(code).emit('update_room', room);
+    io.to(roomKey).emit('update_room', room);
   });
 
   socket.on('disconnect', () => {
-    const code = socket.roomCode;
-    if (code && rooms[code] && rooms[code].hostId === socket.id) {
-      const clients = io.sockets.adapter.rooms.get(code);
+    const roomKey = socket.roomKey;
+    if (roomKey && rooms[roomKey] && rooms[roomKey].hostId === socket.id) {
+      const clients = io.sockets.adapter.rooms.get(roomKey);
       if (clients && clients.size > 0) {
         const newHostId = Array.from(clients)[0];
-        rooms[code].hostId = newHostId;
+        rooms[roomKey].hostId = newHostId;
         io.to(newHostId).emit('init_session', { 
           isHost: true, 
-          database: rooms[code].game === 'marvel' ? Object.values(presetDatabase) : [] 
+          game: rooms[roomKey].game,
+          database: rooms[roomKey].game === 'marvel' ? Object.values(presetDatabase) : [] 
         });
       } else {
-        delete rooms[code];
+        delete rooms[roomKey];
       }
     }
   });
