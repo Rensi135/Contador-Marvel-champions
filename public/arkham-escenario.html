@@ -281,6 +281,16 @@
       font-size: 0.92rem;
       -moz-appearance: textfield;
     }
+    .num-input:focus {
+      outline: none;
+      border-color: #66bb6a;
+    }
+    .enemy-panel .num-input:focus {
+      border-color: #ef5350;
+    }
+    .doom-panel .num-input:focus {
+      border-color: #ce93d8;
+    }
     .num-input::-webkit-outer-spin-button,
     .num-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
@@ -311,9 +321,9 @@
       <div class="room-badge" id="room-label">SALA: ---</div>
       <div class="players-box">
         <span>👥 Jugadores:</span>
-        <button onclick="cambiarJugadores(-1)">-</button>
+        <button type="button" onclick="cambiarJugadores(-1)">-</button>
         <strong id="players-count">1</strong>
-        <button onclick="cambiarJugadores(1)">+</button>
+        <button type="button" onclick="cambiarJugadores(1)">+</button>
       </div>
     </div>
   </div>
@@ -345,6 +355,7 @@
             class="num-input"
             id="base-clues-input"
             oninput="fijarDesdeInput('baseClues', this.value)"
+            onchange="fijarDesdeInput('baseClues', this.value)"
             onkeydown="if(event.key==='Enter'){ fijarDesdeInput('baseClues', this.value); this.blur(); }"
           >
         </div>
@@ -357,19 +368,19 @@
       <div class="footer-config">
         <div class="step-bar">
           <span class="step-group">
-            <button class="btn-delta" onclick="cambiar('clues', -5)">-5</button>
-            <button class="btn-delta" onclick="cambiar('clues', -3)">-3</button>
-            <button class="btn-delta" onclick="cambiar('clues', -1)">-1</button>
+            <button type="button" class="btn-delta" onclick="cambiar('clues', -5)">-5</button>
+            <button type="button" class="btn-delta" onclick="cambiar('clues', -3)">-3</button>
+            <button type="button" class="btn-delta" onclick="cambiar('clues', -1)">-1</button>
           </span>
           <span class="mid-value" id="clues-mid-val">0</span>
           <span class="step-group">
-            <button class="btn-delta plus-clue" onclick="cambiar('clues', 1)">+1</button>
-            <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 3)">+3</button>
-            <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 5)">+5</button>
+            <button type="button" class="btn-delta plus-clue" onclick="cambiar('clues', 1)">+1</button>
+            <button type="button" class="btn-delta plus-clue soft" onclick="cambiar('clues', 3)">+3</button>
+            <button type="button" class="btn-delta plus-clue soft" onclick="cambiar('clues', 5)">+5</button>
           </span>
         </div>
 
-        <button class="btn-reset" onclick="fijar('clues', 0)">Reiniciar pistas a 0</button>
+        <button type="button" class="btn-reset" onclick="fijar('clues', 0)">Reiniciar pistas a 0</button>
       </div>
     </div>
 
@@ -402,6 +413,7 @@
             class="num-input"
             id="base-enemy-hp-input"
             oninput="fijarVidaBaseEnemigo(this.value)"
+            onchange="fijarVidaBaseEnemigo(this.value)"
             onkeydown="if(event.key==='Enter'){ fijarVidaBaseEnemigo(this.value); this.blur(); }"
           >
         </div>
@@ -414,19 +426,19 @@
       <div class="footer-config">
         <div class="step-bar">
           <span class="step-group">
-            <button class="btn-delta" onclick="cambiarVidaEnemigo(-5)">-5</button>
-            <button class="btn-delta" onclick="cambiarVidaEnemigo(-3)">-3</button>
-            <button class="btn-delta" onclick="cambiarVidaEnemigo(-1)">-1</button>
+            <button type="button" class="btn-delta" onclick="cambiarVidaEnemigo(-5)">-5</button>
+            <button type="button" class="btn-delta" onclick="cambiarVidaEnemigo(-3)">-3</button>
+            <button type="button" class="btn-delta" onclick="cambiarVidaEnemigo(-1)">-1</button>
           </span>
           <span class="mid-value" id="enemy-mid-val">-</span>
           <span class="step-group">
-            <button class="btn-delta plus-enemy" onclick="cambiarVidaEnemigo(1)">+1</button>
-            <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(3)">+3</button>
-            <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(5)">+5</button>
+            <button type="button" class="btn-delta plus-enemy" onclick="cambiarVidaEnemigo(1)">+1</button>
+            <button type="button" class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(3)">+3</button>
+            <button type="button" class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(5)">+5</button>
           </span>
         </div>
 
-        <button class="btn-reset" onclick="vaciarEnemigo()">Vaciar enemigo</button>
+        <button type="button" class="btn-reset" onclick="vaciarEnemigo()">Vaciar enemigo</button>
       </div>
     </div>
 
@@ -453,18 +465,19 @@
               <path d="M10.7 11.3c1.6.4 2.8 1.6 2.8 3.1 0 1.7-1.3 3.1-3 3.1"></path>
             </svg>
           </span>
-          <button class="btn-mini" onclick="cambiar('doomThreshold', -1)">-</button>
+          <button type="button" class="btn-mini" onclick="cambiar('doomThreshold', -1)">-</button>
           <input
             type="number"
             min="1"
             class="num-input"
             id="doom-threshold-input"
             oninput="fijarDesdeInput('doomThreshold', this.value)"
+            onchange="fijarDesdeInput('doomThreshold', this.value)"
             onkeydown="if(event.key==='Enter'){ fijarDesdeInput('doomThreshold', this.value); this.blur(); }"
           >
-          <button class="btn-mini" onclick="cambiar('doomThreshold', 1)">+</button>
+          <button type="button" class="btn-mini" onclick="cambiar('doomThreshold', 1)">+</button>
         </div>
-        <button class="btn-reset" onclick="fijar('doom', 0)">Reiniciar perdición a 0</button>
+        <button type="button" class="btn-reset" onclick="fijar('doom', 0)">Reiniciar perdición a 0</button>
       </div>
     </div>
   </div>
@@ -499,6 +512,11 @@
     document.getElementById('room-label').textContent = `SALA: ${roomCode}`;
 
     let currentPlayers = 1;
+    let localClues = 0;
+    let localBaseClues = 0;
+    let localDoom = 0;
+    let localDoomThreshold = 6;
+
     let enemyState = {
       name: '???',
       baseHp: null,
@@ -552,6 +570,40 @@
       return 'hp-red';
     }
 
+    function renderizarPistasYPerdicion() {
+      const cluesMax = Math.max(0, localBaseClues * currentPlayers);
+      const cluesCurrentEl = document.getElementById('clues-current');
+      const cluesMidEl = document.getElementById('clues-mid-val');
+      const cluesBarEl = document.getElementById('clues-bar');
+
+      cluesCurrentEl.textContent = localClues;
+      cluesMidEl.textContent = localClues;
+      document.getElementById('clues-max').textContent = cluesMax;
+
+      const baseCluesInput = document.getElementById('base-clues-input');
+      if (document.activeElement !== baseCluesInput) {
+        baseCluesInput.value = localBaseClues === 0 && baseCluesInput.value === '' ? '' : localBaseClues;
+      }
+
+      const cluesStyle = obtenerEstiloPistas(localClues, cluesMax);
+      cluesBarEl.style.width = `${cluesStyle.pct}%`;
+      cluesBarEl.className = `progress-fill ${cluesStyle.barClass}`;
+      cluesCurrentEl.style.color = cluesStyle.textColor;
+
+      const doomMax = Math.max(1, localDoomThreshold);
+      document.getElementById('doom-current').textContent = localDoom;
+      document.getElementById('doom-max').textContent = doomMax;
+
+      const doomInput = document.getElementById('doom-threshold-input');
+      if (document.activeElement !== doomInput) {
+        doomInput.value = doomMax;
+      }
+
+      const doomPct = Math.min(100, Math.round((localDoom / doomMax) * 100));
+      document.getElementById('doom-bar').style.width = `${doomPct}%`;
+      document.getElementById('doom-panel').classList.toggle('danger', localDoom >= doomMax);
+    }
+
     function renderizarEnemigo() {
       const nameInput = document.getElementById('enemy-name-input');
       const baseHpInput = document.getElementById('base-enemy-hp-input');
@@ -566,7 +618,7 @@
       }
 
       if (document.activeElement !== baseHpInput) {
-        baseHpInput.value = enemyState.baseHp === null ? '' : enemyState.baseHp;
+        baseHpInput.value = (enemyState.baseHp === null || enemyState.baseHp === undefined) ? '' : enemyState.baseHp;
       }
 
       if (enemyState.baseHp === null || enemyState.baseHp === undefined) {
@@ -581,7 +633,7 @@
       }
 
       const maxHp = Math.max(0, enemyState.baseHp * currentPlayers);
-      const hp = enemyState.currentHp === null || enemyState.currentHp === undefined
+      const hp = (enemyState.currentHp === null || enemyState.currentHp === undefined)
         ? maxHp
         : Math.max(0, enemyState.currentHp);
 
@@ -642,8 +694,10 @@
     }
 
     function cambiarVidaEnemigo(delta) {
-      if (enemyState.baseHp === null) return;
-      const current = enemyState.currentHp === null ? (enemyState.baseHp * currentPlayers) : enemyState.currentHp;
+      if (enemyState.baseHp === null || enemyState.baseHp === undefined) return;
+      const current = (enemyState.currentHp === null || enemyState.currentHp === undefined)
+        ? (enemyState.baseHp * currentPlayers)
+        : enemyState.currentHp;
       enemyState.currentHp = Math.max(0, current + delta);
       renderizarEnemigo();
       emitirEstadoEnemigo();
@@ -660,60 +714,29 @@
     }
 
     socket.on('update_room', (room) => {
-      if (!room || !room.arkham) return;
+      if (!room) return;
 
       const prevPlayers = currentPlayers;
       currentPlayers = Math.max(1, parseInt(room.players, 10) || 1);
-
-      const cluesCurrent = room.arkham.clues ?? 0;
-      const baseClues = room.arkham.baseClues ?? 0;
-      const cluesMax = baseClues * currentPlayers;
-
-      const doomCurrent = room.arkham.doom ?? 0;
-      const doomMax = Math.max(1, room.arkham.doomThreshold ?? 6);
-
       document.getElementById('players-count').textContent = currentPlayers;
 
-      const cluesCurrentEl = document.getElementById('clues-current');
-      const cluesMidEl = document.getElementById('clues-mid-val');
-      const cluesBarEl = document.getElementById('clues-bar');
-      cluesCurrentEl.textContent = cluesCurrent;
-      cluesMidEl.textContent = cluesCurrent;
-      document.getElementById('clues-max').textContent = cluesMax;
+      if (room.arkham) {
+        if (room.arkham.clues !== undefined) localClues = Math.max(0, parseInt(room.arkham.clues, 10) || 0);
+        if (room.arkham.baseClues !== undefined) localBaseClues = Math.max(0, parseInt(room.arkham.baseClues, 10) || 0);
+        if (room.arkham.doom !== undefined) localDoom = Math.max(0, parseInt(room.arkham.doom, 10) || 0);
+        if (room.arkham.doomThreshold !== undefined) localDoomThreshold = Math.max(1, parseInt(room.arkham.doomThreshold, 10) || 6);
 
-      const baseCluesInput = document.getElementById('base-clues-input');
-      if (document.activeElement !== baseCluesInput) {
-        baseCluesInput.value = baseClues;
+        if (room.arkham.enemy) {
+          const incoming = room.arkham.enemy;
+          enemyState.name = incoming.name ?? enemyState.name;
+          enemyState.baseHp = incoming.baseHp ?? null;
+          enemyState.currentHp = incoming.currentHp ?? (enemyState.baseHp !== null ? enemyState.baseHp * currentPlayers : null);
+        } else if (prevPlayers !== currentPlayers && enemyState.baseHp !== null) {
+          enemyState.currentHp = enemyState.baseHp * currentPlayers;
+        }
       }
 
-      const cluesStyle = obtenerEstiloPistas(cluesCurrent, cluesMax);
-      cluesBarEl.style.width = `${cluesStyle.pct}%`;
-      cluesBarEl.className = `progress-fill ${cluesStyle.barClass}`;
-      cluesCurrentEl.style.color = cluesStyle.textColor;
-
-      document.getElementById('doom-current').textContent = doomCurrent;
-      document.getElementById('doom-max').textContent = doomMax;
-
-      const doomInput = document.getElementById('doom-threshold-input');
-      if (document.activeElement !== doomInput) {
-        doomInput.value = doomMax;
-      }
-
-      const doomPct = doomMax > 0 ? Math.min(100, Math.round((doomCurrent / doomMax) * 100)) : 0;
-      document.getElementById('doom-bar').style.width = `${doomPct}%`;
-
-      const doomPanel = document.getElementById('doom-panel');
-      doomPanel.classList.toggle('danger', doomCurrent >= doomMax);
-
-      if (room.arkham.enemy) {
-        const incoming = room.arkham.enemy;
-        enemyState.name = incoming.name ?? enemyState.name;
-        enemyState.baseHp = incoming.baseHp ?? null;
-        enemyState.currentHp = incoming.currentHp ?? (enemyState.baseHp !== null ? enemyState.baseHp * currentPlayers : null);
-      } else if (prevPlayers !== currentPlayers && enemyState.baseHp !== null) {
-        enemyState.currentHp = enemyState.baseHp * currentPlayers;
-      }
-
+      renderizarPistasYPerdicion();
       renderizarEnemigo();
     });
 
@@ -724,25 +747,66 @@
 
     function cambiarJugadores(delta) {
       const next = Math.max(1, currentPlayers + delta);
+      currentPlayers = next;
+      document.getElementById('players-count').textContent = currentPlayers;
+      if (enemyState.baseHp !== null) {
+        enemyState.currentHp = enemyState.baseHp * currentPlayers;
+      }
+      renderizarPistasYPerdicion();
+      renderizarEnemigo();
       socket.emit('update_players', { players: next });
     }
 
     function cambiar(target, delta) {
+      if (target === 'clues') {
+        localClues = Math.max(0, localClues + delta);
+      } else if (target === 'doom') {
+        localDoom = Math.max(0, localDoom + delta);
+      } else if (target === 'doomThreshold') {
+        localDoomThreshold = Math.max(1, localDoomThreshold + delta);
+      }
+      renderizarPistasYPerdicion();
       socket.emit('update_arkham_state', { target, delta });
     }
 
     function fijar(target, value) {
-      socket.emit('update_arkham_state', { target, value });
+      const clamped = Math.max(target === 'doomThreshold' ? 1 : 0, parseInt(value, 10) || 0);
+      if (target === 'clues') {
+        localClues = clamped;
+      } else if (target === 'doom') {
+        localDoom = clamped;
+      } else if (target === 'doomThreshold') {
+        localDoomThreshold = clamped;
+      }
+      renderizarPistasYPerdicion();
+      socket.emit('update_arkham_state', { target, value: clamped });
     }
 
     function fijarDesdeInput(target, rawVal) {
-      if (String(rawVal).trim() === '') return;
-      const parsed = parseInt(rawVal, 10);
+      const trimmed = String(rawVal).trim();
+      if (trimmed === '') {
+        if (target === 'baseClues') {
+          localBaseClues = 0;
+          renderizarPistasYPerdicion();
+          socket.emit('update_arkham_state', { target: 'baseClues', value: 0 });
+        }
+        return;
+      }
+      const parsed = parseInt(trimmed, 10);
       if (Number.isNaN(parsed)) return;
       const minVal = target === 'doomThreshold' ? 1 : 0;
-      socket.emit('update_arkham_state', { target, value: Math.max(minVal, parsed) });
+      const clamped = Math.max(minVal, parsed);
+
+      if (target === 'baseClues') {
+        localBaseClues = clamped;
+      } else if (target === 'doomThreshold') {
+        localDoomThreshold = clamped;
+      }
+      renderizarPistasYPerdicion();
+      socket.emit('update_arkham_state', { target, value: clamped });
     }
 
+    renderizarPistasYPerdicion();
     renderizarEnemigo();
   </script>
 </body>
