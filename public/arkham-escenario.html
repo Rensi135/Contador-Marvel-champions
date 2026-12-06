@@ -29,15 +29,6 @@
       font-size: 1.5rem;
       letter-spacing: 0.5px;
     }
-    .num-input::-webkit-outer-spin-button,
-.num-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.num-input {
-  -moz-appearance: textfield;
-}
     .top-bar {
       display: flex;
       flex-wrap: wrap;
@@ -114,7 +105,7 @@
       line-height: 1.1;
       margin: 6px 0 12px;
     }
-    .fraction span.target {
+    .fraction span.max {
       color: #888;
       font-size: 2.1rem;
       font-weight: 700;
@@ -199,6 +190,12 @@
       text-align: center;
       font-weight: bold;
       font-size: 0.9rem;
+      -moz-appearance: textfield;
+    }
+    .num-input::-webkit-outer-spin-button,
+    .num-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
     .btn-reset {
       background: transparent;
@@ -240,7 +237,7 @@
         <div class="subtitle-scale" id="clues-scale-desc">2 × 1 jugador</div>
 
         <div class="fraction">
-          <span class="current" id="clues-current">0</span><span class="target"> / <span id="clues-target">2</span></span>
+          <span class="current" id="clues-current">0</span><span class="max"> / <span id="clues-max">2</span></span>
         </div>
 
         <div class="progress-track">
@@ -271,7 +268,7 @@
         <div class="subtitle-scale">Umbral fijo del plan</div>
 
         <div class="fraction">
-          <span class="current" id="doom-current">0</span><span class="target"> / <span id="doom-target">6</span></span>
+          <span class="current" id="doom-current">0</span><span class="max"> / <span id="doom-max">6</span></span>
         </div>
 
         <div class="progress-track">
@@ -323,41 +320,41 @@
       currentPlayers = Math.max(1, parseInt(room.players, 10) || 1);
       const cluesCurrent = room.arkham.clues ?? 0;
       const baseClues = room.arkham.baseClues ?? 0;
-      const cluesTarget = baseClues * currentPlayers;
+      const cluesMax = baseClues * currentPlayers;
 
       const doomCurrent = room.arkham.doom ?? 0;
-      const doomTarget = Math.max(1, room.arkham.doomThreshold ?? 6);
+      const doomMax = Math.max(1, room.arkham.doomThreshold ?? 6);
 
       document.getElementById('players-count').textContent = currentPlayers;
 
-      // Pistas escalonadas
+      // Pistas escalonadas: actual / máximo
       document.getElementById('clues-scale-desc').textContent =
         `${baseClues} × ${currentPlayers} ${currentPlayers === 1 ? 'jugador' : 'jugadores'}`;
       document.getElementById('clues-current').textContent = cluesCurrent;
-      document.getElementById('clues-target').textContent = cluesTarget;
+      document.getElementById('clues-max').textContent = cluesMax;
 
       const baseCluesInput = document.getElementById('base-clues-input');
       if (document.activeElement !== baseCluesInput) {
         baseCluesInput.value = baseClues;
       }
 
-      const cluesPct = cluesTarget > 0 ? Math.min(100, Math.round((cluesCurrent / cluesTarget) * 100)) : 0;
+      const cluesPct = cluesMax > 0 ? Math.min(100, Math.round((cluesCurrent / cluesMax) * 100)) : 0;
       document.getElementById('clues-bar').style.width = `${cluesPct}%`;
 
-      // Perdición fija
+      // Perdición fija: actual / máximo
       document.getElementById('doom-current').textContent = doomCurrent;
-      document.getElementById('doom-target').textContent = doomTarget;
+      document.getElementById('doom-max').textContent = doomMax;
 
       const doomInput = document.getElementById('doom-threshold-input');
       if (document.activeElement !== doomInput) {
-        doomInput.value = doomTarget;
+        doomInput.value = doomMax;
       }
 
-      const doomPct = doomTarget > 0 ? Math.min(100, Math.round((doomCurrent / doomTarget) * 100)) : 0;
+      const doomPct = doomMax > 0 ? Math.min(100, Math.round((doomCurrent / doomMax) * 100)) : 0;
       document.getElementById('doom-bar').style.width = `${doomPct}%`;
 
       const doomPanel = document.getElementById('doom-panel');
-      doomPanel.classList.toggle('danger', doomCurrent >= doomTarget);
+      doomPanel.classList.toggle('danger', doomCurrent >= doomMax);
     });
 
     function cambiarJugadores(delta) {
