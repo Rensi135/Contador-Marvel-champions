@@ -3,33 +3,89 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Marvel Champions - Selección</title>
+  <title>Selección de Juego y Sala</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     body { background: #0f0f12; color: #fff; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .box { background: #18181c; padding: 30px; border-radius: 16px; border: 1px solid #2a2a35; text-align: center; max-width: 380px; width: 100%; }
-    h1 { color: #fbc02d; font-size: 1.4rem; margin-bottom: 20px; }
+    h1 { color: #fbc02d; font-size: 1.4rem; margin-bottom: 8px; }
+    h1.arkham-title { color: #4caf50; }
+    .subtitle { font-size: 0.85rem; color: #9aa0a6; margin-bottom: 22px; }
     label { display: block; text-align: left; font-size: 0.8rem; color: #888; margin-top: 10px; text-transform: uppercase; }
     input { width: 100%; padding: 12px; margin: 6px 0 16px; background: #222; border: 1px solid #333; color: #fff; text-align: center; font-size: 1.2rem; border-radius: 8px; text-transform: uppercase; font-weight: bold; }
-    .btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; text-decoration: none; color: white; }
+    .btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; text-decoration: none; color: white; transition: opacity 0.15s, transform 0.15s; }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-marvel { background: #d32f2f; }
+    .btn-arkham { background: #2e7d32; }
     .btn-villain { background: #d32f2f; }
     .btn-hero { background: #1976d2; }
+    .btn-arkham-gm { background: #2e7d32; }
+    .btn-arkham-inv { background: #5e35b1; }
+    .btn-back { background: transparent; border: 1px solid #333; color: #aaa; font-size: 0.85rem; padding: 10px; margin-top: 4px; margin-bottom: 0; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="box">
+  <!-- PANTALLA 1: SELECCIÓN DE JUEGO -->
+  <div class="box" id="screen-game">
+    <h1>ELIGE EL JUEGO</h1>
+    <p class="subtitle">Selecciona el sistema para esta partida</p>
+
+    <button class="btn btn-marvel" onclick="seleccionarJuego('marvel')">🛡️ Marvel Champions</button>
+    <button class="btn btn-arkham" onclick="seleccionarJuego('arkham')">🐙 Arkham Horror LCG</button>
+  </div>
+
+  <!-- PANTALLA 2: SALA DE MARVEL CHAMPIONS -->
+  <div class="box hidden" id="screen-marvel">
     <h1>MARVEL CHAMPIONS</h1>
-    <label>Código de Sala</label>
-    <input type="text" id="room" value="MARV" maxlength="8">
-    
-    <button class="btn btn-villain" onclick="irA('villano.html')">👹 Entrar como Villano / Plan</button>
-    <button class="btn btn-hero" onclick="irA('heroe.html')">🦸‍♂️ Entrar como Héroe</button>
+    <p class="subtitle">Configura tu sala</p>
+
+    <label for="room-marvel">Código de Sala</label>
+    <input type="text" id="room-marvel" value="MARV" maxlength="8">
+
+    <button class="btn btn-villain" onclick="irA('villano.html', 'room-marvel', 'MARV', 'marvel')">👹 Entrar como Villano / Plan</button>
+    <button class="btn btn-hero" onclick="irA('heroe.html', 'room-marvel', 'MARV', 'marvel')">🦸‍♂️ Entrar como Héroe</button>
+    <button class="btn btn-back" onclick="volverInicio()">← Cambiar de juego</button>
+  </div>
+
+  <!-- PANTALLA 2: SALA DE ARKHAM HORROR -->
+  <div class="box hidden" id="screen-arkham">
+    <h1 class="arkham-title">ARKHAM HORROR LCG</h1>
+    <p class="subtitle">Configura tu sala</p>
+
+    <label for="room-arkham">Código de Sala</label>
+    <input type="text" id="room-arkham" value="ARKH" maxlength="8">
+
+    <button class="btn btn-arkham-gm" onclick="irA('arkham-escenario.html', 'room-arkham', 'ARKH', 'arkham')">📖 Entrar como Escenario / Plan y Acto</button>
+    <button class="btn btn-arkham-inv" onclick="irA('arkham-investigador.html', 'room-arkham', 'ARKH', 'arkham')">🔍 Entrar como Investigador</button>
+    <button class="btn btn-back" onclick="volverInicio()">← Cambiar de juego</button>
   </div>
 
   <script>
-    function irA(pagina) {
-      const room = document.getElementById('room').value.trim().toUpperCase() || 'MARV';
-      window.location.href = `${pagina}?room=${room}`;
+    function seleccionarJuego(juego) {
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-marvel').classList.add('hidden');
+      document.getElementById('screen-arkham').classList.add('hidden');
+
+      if (juego === 'arkham') {
+        document.title = 'Arkham Horror LCG - Selección';
+        document.getElementById('screen-arkham').classList.remove('hidden');
+      } else {
+        document.title = 'Marvel Champions - Selección';
+        document.getElementById('screen-marvel').classList.remove('hidden');
+      }
+    }
+
+    function volverInicio() {
+      document.title = 'Selección de Juego y Sala';
+      document.getElementById('screen-marvel').classList.add('hidden');
+      document.getElementById('screen-arkham').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+    }
+
+    function irA(pagina, inputId, codigoPorDefecto, juego) {
+      const room = document.getElementById(inputId).value.trim().toUpperCase() || codigoPorDefecto;
+      window.location.href = `${pagina}?room=${room}&game=${juego}`;
     }
   </script>
 </body>
