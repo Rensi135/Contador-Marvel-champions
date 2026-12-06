@@ -195,12 +195,13 @@
       gap: 8px;
       font-size: 0.85rem;
       color: #aaa;
+      flex-wrap: wrap;
     }
     .step-bar {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .step-group {
@@ -260,20 +261,6 @@
     .num-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
       margin: 0;
-    }
-    .circle-value-box {
-      min-width: 42px;
-      height: 30px;
-      padding: 0 8px;
-      border-radius: 999px;
-      background: #25252e;
-      border: 1px solid #4a4a5c;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 0.92rem;
-      color: #fff;
     }
     .btn-reset {
       background: transparent;
@@ -342,6 +329,11 @@
             oninput="fijarDesdeInput('baseClues', this.value)"
             onkeydown="if(event.key==='Enter'){ fijarDesdeInput('baseClues', this.value); this.blur(); }"
           >
+          <span class="step-group">
+            <button class="btn-delta plus-clue" onclick="cambiar('clues', 1)">+1</button>
+            <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 3)">+3</button>
+            <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 5)">+5</button>
+          </span>
         </div>
 
         <div class="step-bar">
@@ -349,12 +341,6 @@
             <button class="btn-delta" onclick="cambiar('clues', -5)">-5</button>
             <button class="btn-delta" onclick="cambiar('clues', -3)">-3</button>
             <button class="btn-delta" onclick="cambiar('clues', -1)">-1</button>
-          </span>
-          <span class="circle-value-box" id="clues-circle-val">0</span>
-          <span class="step-group">
-            <button class="btn-delta plus-clue" onclick="cambiar('clues', 1)">+1</button>
-            <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 3)">+3</button>
-            <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 5)">+5</button>
           </span>
         </div>
 
@@ -445,7 +431,6 @@
             <button class="btn-delta" onclick="cambiarVidaEnemigo(-3)">-3</button>
             <button class="btn-delta" onclick="cambiarVidaEnemigo(-1)">-1</button>
           </span>
-          <span class="circle-value-box" id="enemy-circle-val">-</span>
           <span class="step-group">
             <button class="btn-delta plus-enemy" onclick="cambiarVidaEnemigo(1)">+1</button>
             <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(3)">+3</button>
@@ -546,7 +531,6 @@
       const baseHpInput = document.getElementById('base-enemy-hp-input');
       const currentEl = document.getElementById('enemy-current');
       const maxEl = document.getElementById('enemy-max');
-      const circleEl = document.getElementById('enemy-circle-val');
       const barEl = document.getElementById('enemy-bar');
       const scaleDescEl = document.getElementById('enemy-scale-desc');
 
@@ -561,7 +545,6 @@
       if (enemyState.baseHp === null || enemyState.baseHp === undefined) {
         currentEl.textContent = '-';
         maxEl.textContent = '-';
-        circleEl.textContent = '-';
         currentEl.style.color = '#888';
         scaleDescEl.textContent = '';
         barEl.style.width = '0%';
@@ -577,7 +560,6 @@
       enemyState.currentHp = hp;
       currentEl.textContent = hp;
       maxEl.textContent = maxHp;
-      circleEl.textContent = hp;
       scaleDescEl.textContent = `${enemyState.baseHp} × ${currentPlayers} ${currentPlayers === 1 ? 'jugador' : 'jugadores'}`;
 
       const pct = maxHp > 0
@@ -664,10 +646,8 @@
       document.getElementById('players-count').textContent = currentPlayers;
 
       const cluesCurrentEl = document.getElementById('clues-current');
-      const cluesCircleEl = document.getElementById('clues-circle-val');
       const cluesBarEl = document.getElementById('clues-bar');
       cluesCurrentEl.textContent = cluesCurrent;
-      cluesCircleEl.textContent = cluesCurrent;
       document.getElementById('clues-max').textContent = cluesMax;
 
       const baseCluesInput = document.getElementById('base-clues-input');
