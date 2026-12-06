@@ -519,8 +519,9 @@
     let isHost = false;
     let globalDatabase = [];
     let selectedPresetKey = '';
-    let lastPresetSignature = '';
+    let lastSelectedVillain = '';
     let lastPlayersCount = 1;
+    let lastSchemesBases = '';
 
     // Amenaza y máximo manual por índice
     const manualSchemeThreat = {};
@@ -576,6 +577,27 @@
         return { color: '#fbc02d', text: '#fbc02d' };
       }
       return { color: '#2e7d32', text: '#66bb6a' };
+    }
+
+    function actualizarVistaPlan(idx, currentThreat, thresholdTotal) {
+      const threatEl = document.getElementById(`sthreat-${idx}`);
+      const barEl = document.getElementById(`sbar-${idx}`);
+      const cardEl = document.getElementById(`card-scheme-${idx}`);
+      const safeThreshold = Math.max(1, thresholdTotal);
+      const pct = Math.min(100, Math.max(0, Math.round((currentThreat / safeThreshold) * 100)));
+      const style = obtenerEstiloPlan(pct);
+
+      if (threatEl) {
+        threatEl.innerHTML = `${currentThreat} / <span style="color: #888; font-size: 2rem;">${safeThreshold}</span>`;
+        threatEl.style.color = style.text;
+      }
+      if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.style.backgroundColor = style.color;
+      }
+      if (cardEl) {
+        cardEl.classList.toggle('danger', currentThreat >= safeThreshold);
+      }
     }
 
     function renderVillainBar(idx, currentHp) {
@@ -680,25 +702,20 @@
 
       const villains = data.villains || [];
       const schemes = data.schemes || [];
+      const currentSelectedVillain = data.selectedVillain || '';
+      const currentBasesSig = schemes.map(s => `${s.name || ''}|${s.stage || ''}|${s.baseThreat || 0}`).join('||');
 
-      const presetSig = JSON.stringify({
-        selected: data.selectedVillain || '',
-        s0Name: schemes[0]?.name || '',
-        s0Stage: schemes[0]?.stage || '',
-        s0Base: schemes[0]?.baseThreat || 0,
-        v0Name: villains[0]?.name || '',
-        v0Stage: villains[0]?.stage || '',
-        v0BaseHp: villains[0]?.baseHp || 0
-      });
-      const presetChanged = presetSig !== lastPresetSignature;
+      const villainChanged = currentSelectedVillain !== lastSelectedVillain;
       const playersChanged = players !== lastPlayersCount;
+      const basesChanged = currentBasesSig !== lastSchemesBases;
 
-      if (presetChanged) {
+      if (villainChanged) {
         Object.keys(manualSchemeThreat).forEach(k => delete manualSchemeThreat[k]);
         Object.keys(manualVillainMax).forEach(k => delete manualVillainMax[k]);
-        lastPresetSignature = presetSig;
+        lastSelectedVillain = currentSelectedVillain;
       }
       lastPlayersCount = players;
+      lastSchemesBases = currentBasesSig;
 
       // Renderizar planes principales: amenaza inicial = baseThreat * players
       const schemesContainer = document.getElementById('schemes');
@@ -706,10 +723,10 @@
 
       schemes.forEach((s, idx) => {
         const baseThreat = Math.max(0, Number(s.baseThreat) || 0);
-        const initialThreat = baseThreat * players;
+        const scaledInitialThreat = baseThreat * players;
 
-        if (presetChanged || playersChanged || manualSchemeThreat[idx] === undefined) {
-          manualSchemeThreat[idx] = initialThreat;
+        if (villainChanged || playersChanged || basesChanged || manualSchemeThreat[idx] === undefined) {
+          manualSchemeThreat[idx] = scaledInitialThreat;
         }
 
         const currentThreat = Math.max(0, Number(manualSchemeThreat[idx]) || 0);
@@ -749,7 +766,7 @@
           <div class="base-controls-row">
             <div class="base-control-item">
               <span>Amenaza Base / Jugador</span>
-              <input type="number" class="input-base-hp" id="sbase-${idx}" value="${baseThreat || 1}" min="0"
+              <input type="number" class="input-base-hp" id="sbase-${idx}" value="${baseThreat}" min="0"
                 onkeydown="if(event.key==='Enter') this.blur()"
                 onchange="updateSchemeBaseThreat(${idx}, this.value)">
             </div>
@@ -773,7 +790,7 @@
         const baseHpVal = Math.max(1, Number(v.baseHp) || 10);
         const scaledHp = baseHpVal * players;
 
-        if (manualVillainMax[idx] === undefined || presetChanged) {
+        if (manualVillainMax[idx] === undefined || villainChanged) {
           manualVillainMax[idx] = Math.max(currentHp, scaledHp, 1);
         } else if (playersChanged && currentHp > manualVillainMax[idx]) {
           manualVillainMax[idx] = Math.max(currentHp, scaledHp, 1);
@@ -849,17 +866,34 @@
       socket.emit('select_preset', { presetKey: selectedPresetKey });
     }
 
+    function aplicarMultiplicacionPorJugadores(newQty) {
+      lastPlayersCount = newQty;
+      const schemeCards = document.querySelectorAll('#schemes .card.threat');
+      schemeCards.forEach((card, idx) => {
+        const baseInput = document.getElementById(`sbase-${idx}`);
+        const thresholdInput = document.getElementById(`sthreshold-${idx}`);
+        const baseThreat = Math.max(0, parseInt(baseInput?.value, 10) || 0);
+        const baseThreshold = Math.max(1, parseInt(thresholdInput?.value, 10) || 7);
+        const newThreat = baseThreat * newQty;
+        const newThresholdTotal = Math.max(1, baseThreshold * newQty);
+        manualSchemeThreat[idx] = newThreat;
+        actualizarVistaPlan(idx, newThreat, newThresholdTotal);
+      });
+    }
+
     function adjustPlayers(delta) {
       const inputP = document.getElementById('players-count');
       const valActual = parseInt(inputP.value) || 1;
       const newQty = Math.max(1, valActual + delta);
       inputP.value = newQty;
+      aplicarMultiplicacionPorJugadores(newQty);
       socket.emit('update_players', { players: newQty });
     }
 
     function setPlayers(val) {
       const p = parseInt(val);
       if (isNaN(p) || p < 1) return;
+      aplicarMultiplicacionPorJugadores(p);
       socket.emit('update_players', { players: p });
     }
 
@@ -870,17 +904,36 @@
     // Funciones de control de planes
     function changeSchemeThreat(index, delta) {
       const current = Number(manualSchemeThreat[index]) || 0;
-      manualSchemeThreat[index] = Math.max(0, current + delta);
+      const nextVal = Math.max(0, current + delta);
+      manualSchemeThreat[index] = nextVal;
+
+      const players = Math.max(1, parseInt(document.getElementById('players-count')?.value, 10) || 1);
+      const baseThreshold = Math.max(1, parseInt(document.getElementById(`sthreshold-${index}`)?.value, 10) || 7);
+      actualizarVistaPlan(index, nextVal, baseThreshold * players);
+
       socket.emit('update_scheme', { action: 'change_threat', index, delta });
     }
+
     function updateSchemeName(index, name) { socket.emit('update_scheme', { action: 'change_name', index, name }); }
+
     function updateSchemeBaseThreat(index, baseThreat) {
       const parsed = Math.max(0, parseInt(baseThreat, 10) || 0);
       const players = Math.max(1, parseInt(document.getElementById('players-count')?.value, 10) || 1);
-      manualSchemeThreat[index] = parsed * players;
+      const baseThreshold = Math.max(1, parseInt(document.getElementById(`sthreshold-${index}`)?.value, 10) || 7);
+      const nextThreat = parsed * players;
+      manualSchemeThreat[index] = nextThreat;
+      actualizarVistaPlan(index, nextThreat, baseThreshold * players);
       socket.emit('update_scheme', { action: 'change_base_threat', index, baseThreat: parsed });
     }
-    function updateSchemeThresholdBase(index, baseThreshold) { socket.emit('update_scheme', { action: 'change_threshold', index, baseThreshold: parseInt(baseThreshold) || 7 }); }
+
+    function updateSchemeThresholdBase(index, baseThreshold) {
+      const parsed = Math.max(1, parseInt(baseThreshold, 10) || 7);
+      const players = Math.max(1, parseInt(document.getElementById('players-count')?.value, 10) || 1);
+      const currentThreat = Number(manualSchemeThreat[index]) || 0;
+      actualizarVistaPlan(index, currentThreat, parsed * players);
+      socket.emit('update_scheme', { action: 'change_threshold', index, baseThreshold: parsed });
+    }
+
     function addScheme() { socket.emit('update_scheme', { action: 'add' }); }
     function removeScheme() {
       const container = document.getElementById('schemes');
