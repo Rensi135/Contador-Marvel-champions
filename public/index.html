@@ -13,6 +13,7 @@
     .subtitle { font-size: 0.85rem; color: #9aa0a6; margin-bottom: 22px; }
     label { display: block; text-align: left; font-size: 0.8rem; color: #888; margin-top: 10px; text-transform: uppercase; }
     input { width: 100%; padding: 12px; margin: 6px 0 16px; background: #222; border: 1px solid #333; color: #fff; text-align: center; font-size: 1.2rem; border-radius: 8px; text-transform: uppercase; font-weight: bold; }
+    input::placeholder { color: #555; font-weight: normal; font-size: 1rem; }
     .btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; text-decoration: none; color: white; transition: opacity 0.15s, transform 0.15s; }
     .btn:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn-marvel { background: #d32f2f; }
@@ -41,10 +42,10 @@
     <p class="subtitle">Configura tu sala</p>
 
     <label for="room-marvel">Código de Sala</label>
-    <input type="text" id="room-marvel" value="MARV" maxlength="8">
+    <input type="text" id="room-marvel" placeholder="INTRODUCE CÓDIGO" maxlength="8" autocomplete="off">
 
-    <button class="btn btn-villain" onclick="irA('villano.html', 'room-marvel', 'MARV', 'marvel')">👹 Entrar como Villano / Plan</button>
-    <button class="btn btn-hero" onclick="irA('heroe.html', 'room-marvel', 'MARV', 'marvel')">🦸‍♂️ Entrar como Héroe</button>
+    <button class="btn btn-villain" onclick="irA('villano.html', 'room-marvel', 'marvel')">👹 Entrar como Villano / Plan</button>
+    <button class="btn btn-hero" onclick="irA('heroe.html', 'room-marvel', 'marvel')">🦸‍♂️ Entrar como Héroe</button>
     <button class="btn btn-back" onclick="volverInicio()">← Cambiar de juego</button>
   </div>
 
@@ -54,10 +55,10 @@
     <p class="subtitle">Configura tu sala</p>
 
     <label for="room-arkham">Código de Sala</label>
-    <input type="text" id="room-arkham" value="ARKH" maxlength="8">
+    <input type="text" id="room-arkham" placeholder="INTRODUCE CÓDIGO" maxlength="8" autocomplete="off">
 
-    <button class="btn btn-arkham-gm" onclick="irA('arkham-escenario.html', 'room-arkham', 'ARKH', 'arkham')">📖 Entrar como Escenario / Plan y Acto</button>
-    <button class="btn btn-arkham-inv" onclick="irA('arkham-investigador.html', 'room-arkham', 'ARKH', 'arkham')">🔍 Entrar como Investigador</button>
+    <button class="btn btn-arkham-gm" onclick="irA('arkham-escenario.html', 'room-arkham', 'arkham')">📖 Entrar como Escenario / Plan y Acto</button>
+    <button class="btn btn-arkham-inv" onclick="irA('arkham-investigador.html', 'room-arkham', 'arkham')">🔍 Entrar como Investigador</button>
     <button class="btn btn-back" onclick="volverInicio()">← Cambiar de juego</button>
   </div>
 
@@ -70,9 +71,11 @@
       if (juego === 'arkham') {
         document.title = 'Arkham Horror LCG - Selección';
         document.getElementById('screen-arkham').classList.remove('hidden');
+        document.getElementById('room-arkham').focus();
       } else {
         document.title = 'Marvel Champions - Selección';
         document.getElementById('screen-marvel').classList.remove('hidden');
+        document.getElementById('room-marvel').focus();
       }
     }
 
@@ -83,8 +86,16 @@
       document.getElementById('screen-game').classList.remove('hidden');
     }
 
-    function irA(pagina, inputId, codigoPorDefecto, juego) {
-      const room = document.getElementById(inputId).value.trim().toUpperCase() || codigoPorDefecto;
+    function irA(pagina, inputId, juego) {
+      const inputEl = document.getElementById(inputId);
+      const room = inputEl.value.trim().toUpperCase();
+      
+      if (!room) {
+        inputEl.style.borderColor = '#d32f2f';
+        inputEl.focus();
+        return;
+      }
+
       window.location.href = `${pagina}?room=${room}&game=${juego}`;
     }
   </script>
