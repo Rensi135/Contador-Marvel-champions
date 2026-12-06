@@ -195,4 +195,30 @@ io.on('connection', (socket) => {
 
   socket.on('join_room', ({ roomCode, game }) => {
     const requestedGame = game === 'arkham' ? 'arkham' : 'marvel';
-    const defaultCode = requested
+    const defaultCode = requestedGame === 'arkham' ? 'ARKH' : 'MARV';
+    const code = roomCode ? roomCode.toUpperCase() : defaultCode;
+    if (socket.roomCode) socket.leave(socket.roomCode);
+    
+    socket.join(code);
+    socket.roomCode = code;
+
+    let isHost = false;
+
+    if (!rooms[code]) {
+      rooms[code] = createRoomState(socket.id, requestedGame);
+      isHost = true;
+    } else if (rooms[code].hostId === socket.id) {
+      isHost = true;
+    }
+
+    const room = rooms[code];
+    if (!room.game) room.game = requestedGame;
+    
+    if (room.game === 'marvel') {
+      if (!room.schemes) room.schemes = [{ name: 'Plan Principal', stage: '', baseThreat: 1, baseThreshold: 7, current: 1 }];
+      if (!room.villains) room.villains = [{ id: 'v1', name: 'Seleccionar Villano', baseHp: 10, hp: 10 }];
+    }
+
+    socket.emit('init_session', { 
+      isHost: isHost,
+      game: room
