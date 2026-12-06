@@ -84,11 +84,11 @@
     .panel.clues-panel {
       border-top: 4px solid #2e7d32;
     }
-    .panel.doom-panel {
-      border-top: 4px solid #8e24aa;
-    }
     .panel.enemy-panel {
       border-top: 4px solid #c62828;
+    }
+    .panel.doom-panel {
+      border-top: 4px solid #8e24aa;
     }
     .panel h2 {
       font-size: 1.1rem;
@@ -122,14 +122,14 @@
     .subtitle-scale {
       font-size: 0.8rem;
       color: #9aa0a6;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       min-height: 1.1em;
     }
     .fraction {
       font-size: 3.1rem;
       font-weight: 800;
       line-height: 1.1;
-      margin: 6px 0 12px;
+      margin: 6px 0 8px;
     }
     .fraction span.max {
       color: #888;
@@ -137,9 +137,19 @@
       font-weight: 700;
     }
     .clues-panel .fraction .current { color: #ef5350; transition: color 0.2s ease; }
+    .enemy-panel .fraction .current { color: #66bb6a; transition: color 0.2s ease; }
     .doom-panel .fraction .current { color: #ce93d8; }
     .doom-panel.danger .fraction .current { color: #ef5350; }
-    .enemy-panel .fraction .current { color: #66bb6a; transition: color 0.2s ease; }
+
+    .below-number-base {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #aaa;
+    }
 
     .progress-track {
       width: 100%;
@@ -161,13 +171,13 @@
     .clues-panel .progress-fill.clues-orange { background: #ef6c00; }
     .clues-panel .progress-fill.clues-green { background: #2e7d32; }
 
-    .doom-panel .progress-fill { background: #8e24aa; }
-    .doom-panel.danger .progress-fill { background: #e53935; }
-
     /* Colores para Vida del Enemigo (51-100 verde, 26-50 amarillo, 0-25 rojo) */
     .enemy-panel .progress-fill.hp-green { background: #2e7d32; }
     .enemy-panel .progress-fill.hp-yellow { background: #fbc02d; }
     .enemy-panel .progress-fill.hp-red { background: #d32f2f; }
+
+    .doom-panel .progress-fill { background: #8e24aa; }
+    .doom-panel.danger .progress-fill { background: #e53935; }
 
     button {
       border: none;
@@ -188,15 +198,6 @@
       align-items: center;
       gap: 10px;
     }
-    .base-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #aaa;
-      flex-wrap: wrap;
-    }
     .step-bar {
       display: flex;
       align-items: center;
@@ -208,6 +209,15 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+    }
+    .base-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #aaa;
+      flex-wrap: wrap;
     }
     .investigator-icon {
       display: inline-flex;
@@ -233,15 +243,15 @@
       border-radius: 6px;
     }
     .btn-delta {
-      min-width: 34px;
-      height: 30px;
-      padding: 0 6px;
-      font-size: 0.82rem;
+      min-width: 36px;
+      height: 32px;
+      padding: 0 7px;
+      font-size: 0.85rem;
       background: #25252e;
       border: 1px solid #383846;
     }
     .btn-delta.plus-clue { background: #2e7d32; border-color: #388e3c; }
-    .btn-delta.plus-clue.soft { background: #255d27; border-color: #2e7d32; }
+    .btn-delta.plus-clue.soft { background: #255d27; border-color: #2e3232; }
     .btn-delta.plus-enemy { background: #c62828; border-color: #d32f2f; }
     .btn-delta.plus-enemy.soft { background: #9e2020; border-color: #b71c1c; }
 
@@ -295,7 +305,7 @@
   </div>
 
   <div class="grid">
-    <!-- RECUADRO DE PISTAS -->
+    <!-- 1. RECUADRO DE PISTAS -->
     <div class="panel clues-panel">
       <div>
         <h2>🔍 Pistas</h2>
@@ -304,13 +314,7 @@
           <span class="current" id="clues-current">0</span><span class="max"> / <span id="clues-max">0</span></span>
         </div>
 
-        <div class="progress-track">
-          <div class="progress-fill clues-red" id="clues-bar"></div>
-        </div>
-      </div>
-
-      <div class="footer-config">
-        <div class="base-row">
+        <div class="below-number-base">
           <span class="investigator-icon" title="Pistas base por investigador (a mano)" aria-label="Pistas base por investigador">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 10h16"></path>
@@ -329,6 +333,20 @@
             oninput="fijarDesdeInput('baseClues', this.value)"
             onkeydown="if(event.key==='Enter'){ fijarDesdeInput('baseClues', this.value); this.blur(); }"
           >
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill clues-red" id="clues-bar"></div>
+        </div>
+      </div>
+
+      <div class="footer-config">
+        <div class="step-bar">
+          <span class="step-group">
+            <button class="btn-delta" onclick="cambiar('clues', -5)">-5</button>
+            <button class="btn-delta" onclick="cambiar('clues', -3)">-3</button>
+            <button class="btn-delta" onclick="cambiar('clues', -1)">-1</button>
+          </span>
           <span class="step-group">
             <button class="btn-delta plus-clue" onclick="cambiar('clues', 1)">+1</button>
             <button class="btn-delta plus-clue soft" onclick="cambiar('clues', 3)">+3</button>
@@ -336,19 +354,67 @@
           </span>
         </div>
 
-        <div class="step-bar">
-          <span class="step-group">
-            <button class="btn-delta" onclick="cambiar('clues', -5)">-5</button>
-            <button class="btn-delta" onclick="cambiar('clues', -3)">-3</button>
-            <button class="btn-delta" onclick="cambiar('clues', -1)">-1</button>
-          </span>
-        </div>
-
         <button class="btn-reset" onclick="fijar('clues', 0)">Reiniciar pistas a 0</button>
       </div>
     </div>
 
-    <!-- RECUADRO DE PERDICIÓN -->
+    <!-- 2. RECUADRO DE ENEMIGO -->
+    <div class="panel enemy-panel" id="enemy-panel">
+      <div>
+        <h2>🩸 Enemigo</h2>
+        <input
+          type="text"
+          class="enemy-name-input"
+          id="enemy-name-input"
+          value="???"
+          placeholder="???"
+          maxlength="40"
+          autocomplete="off"
+          oninput="actualizarNombreEnemigo(this.value)"
+        >
+        <p class="subtitle-scale" id="enemy-scale-desc"></p>
+
+        <div class="fraction">
+          <span class="current" id="enemy-current">-</span><span class="max"> / <span id="enemy-max">-</span></span>
+        </div>
+
+        <div class="below-number-base">
+          <span class="enemy-hp-icon" title="Vida base por jugador (a mano)" aria-label="Vida base por jugador">❤️</span>
+          <input
+            type="number"
+            min="0"
+            placeholder="—"
+            class="num-input"
+            id="base-enemy-hp-input"
+            oninput="fijarVidaBaseEnemigo(this.value)"
+            onkeydown="if(event.key==='Enter'){ fijarVidaBaseEnemigo(this.value); this.blur(); }"
+          >
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill hp-green" id="enemy-bar"></div>
+        </div>
+      </div>
+
+      <div class="footer-config">
+        <div class="step-bar">
+          <span class="step-group">
+            <button class="btn-delta" onclick="cambiarVidaEnemigo(-5)">-5</button>
+            <button class="btn-delta" onclick="cambiarVidaEnemigo(-3)">-3</button>
+            <button class="btn-delta" onclick="cambiarVidaEnemigo(-1)">-1</button>
+          </span>
+          <span class="step-group">
+            <button class="btn-delta plus-enemy" onclick="cambiarVidaEnemigo(1)">+1</button>
+            <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(3)">+3</button>
+            <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(5)">+5</button>
+          </span>
+        </div>
+
+        <button class="btn-reset" onclick="vaciarEnemigo()">Vaciar enemigo</button>
+      </div>
+    </div>
+
+    <!-- 3. RECUADRO DE PERDICIÓN -->
     <div class="panel doom-panel" id="doom-panel">
       <div>
         <h2>🕯️ Perdición</h2>
@@ -383,62 +449,6 @@
           <button class="btn-mini" onclick="cambiar('doomThreshold', 1)">+</button>
         </div>
         <button class="btn-reset" onclick="fijar('doom', 0)">Reiniciar perdición a 0</button>
-      </div>
-    </div>
-
-    <!-- RECUADRO DE VIDA DEL ENEMIGO -->
-    <div class="panel enemy-panel" id="enemy-panel">
-      <div>
-        <h2>🩸 Enemigo</h2>
-        <input
-          type="text"
-          class="enemy-name-input"
-          id="enemy-name-input"
-          value="???"
-          placeholder="???"
-          maxlength="40"
-          autocomplete="off"
-          oninput="actualizarNombreEnemigo(this.value)"
-        >
-        <p class="subtitle-scale" id="enemy-scale-desc"></p>
-
-        <div class="fraction">
-          <span class="current" id="enemy-current">-</span><span class="max"> / <span id="enemy-max">-</span></span>
-        </div>
-
-        <div class="progress-track">
-          <div class="progress-fill hp-green" id="enemy-bar"></div>
-        </div>
-      </div>
-
-      <div class="footer-config">
-        <div class="base-row">
-          <span class="enemy-hp-icon" title="Vida base por jugador (a mano)" aria-label="Vida base por jugador">❤️</span>
-          <input
-            type="number"
-            min="0"
-            placeholder="—"
-            class="num-input"
-            id="base-enemy-hp-input"
-            oninput="fijarVidaBaseEnemigo(this.value)"
-            onkeydown="if(event.key==='Enter'){ fijarVidaBaseEnemigo(this.value); this.blur(); }"
-          >
-        </div>
-
-        <div class="step-bar">
-          <span class="step-group">
-            <button class="btn-delta" onclick="cambiarVidaEnemigo(-5)">-5</button>
-            <button class="btn-delta" onclick="cambiarVidaEnemigo(-3)">-3</button>
-            <button class="btn-delta" onclick="cambiarVidaEnemigo(-1)">-1</button>
-          </span>
-          <span class="step-group">
-            <button class="btn-delta plus-enemy" onclick="cambiarVidaEnemigo(1)">+1</button>
-            <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(3)">+3</button>
-            <button class="btn-delta plus-enemy soft" onclick="cambiarVidaEnemigo(5)">+5</button>
-          </span>
-        </div>
-
-        <button class="btn-reset" onclick="vaciarEnemigo()">Vaciar enemigo</button>
       </div>
     </div>
   </div>
