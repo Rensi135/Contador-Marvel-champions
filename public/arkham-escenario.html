@@ -234,8 +234,7 @@
     <div class="panel clues-panel">
       <div>
         <h2>🔍 Pistas</h2>
-        <div class="subtitle-scale" id="clues-scale-desc">2 × 1 jugador</div>
-
+        
         <div class="fraction">
           <span class="current" id="clues-current">0</span><span class="max"> / <span id="clues-max">2</span></span>
         </div>
@@ -265,8 +264,7 @@
     <div class="panel doom-panel" id="doom-panel">
       <div>
         <h2>🕯️ Perdición</h2>
-        <div class="subtitle-scale">Umbral fijo del plan</div>
-
+        
         <div class="fraction">
           <span class="current" id="doom-current">0</span><span class="max"> / <span id="doom-max">6</span></span>
         </div>
@@ -293,16 +291,31 @@
     </div>
   </div>
 
-  <a class="btn-home" href="index.html">← Volver al inicio</a>
+  <a class="btn-home" href="index.html" onclick="limpiarSesionGuardada()">← Volver al inicio</a>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
+    const STORAGE_ROOM_KEY = 'arkham_escenario_room';
+    const STORAGE_GAME_KEY = 'arkham_escenario_game';
+
     const params = new URLSearchParams(window.location.search);
-    const roomCode = (params.get('room') || '').trim().toUpperCase();
-    const game = params.get('game') || 'arkham';
+    let roomCode = (params.get('room') || '').trim().toUpperCase();
+    let game = (params.get('game') || '').trim().toLowerCase() || 'arkham';
+
+    if (!roomCode) {
+      roomCode = (localStorage.getItem(STORAGE_ROOM_KEY) || '').trim().toUpperCase();
+      game = (localStorage.getItem(STORAGE_GAME_KEY) || game).trim().toLowerCase() || 'arkham';
+    }
 
     if (!roomCode) {
       window.location.href = 'index.html';
+    } else {
+      localStorage.setItem(STORAGE_ROOM_KEY, roomCode);
+      localStorage.setItem(STORAGE_GAME_KEY, game);
+      if (!params.get('room')) {
+        const cleanUrl = `${window.location.pathname}?room=${encodeURIComponent(roomCode)}&game=${encodeURIComponent(game)}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
     }
 
     document.getElementById('room-label').textContent = `SALA: ${roomCode}`;
@@ -310,8 +323,26 @@
     let currentPlayers = 1;
     const socket = io();
 
+    function joinCurrentRoom() {
+      if (roomCode) {
+        socket.emit('join_room', { roomCode, game });
+      }
+    }
+
     socket.on('connect', () => {
-      socket.emit('join_room', { roomCode, game });
+      joinCurrentRoom();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && socket.connected) {
+        joinCurrentRoom();
+      }
+    });
+
+    socket.on('room_expired', ({ message }) => {
+      limpiarSesionGuardada();
+      alert(message || 'La sala ha caducado tras 4 horas.');
+      window.location.href = 'index.html';
     });
 
     socket.on('update_room', (room) => {
@@ -327,7 +358,6 @@
 
       document.getElementById('players-count').textContent = currentPlayers;
 
-      // Pistas escalonadas: actual / máximo
       document.getElementById('clues-scale-desc').textContent =
         `${baseClues} × ${currentPlayers} ${currentPlayers === 1 ? 'jugador' : 'jugadores'}`;
       document.getElementById('clues-current').textContent = cluesCurrent;
@@ -341,7 +371,6 @@
       const cluesPct = cluesMax > 0 ? Math.min(100, Math.round((cluesCurrent / cluesMax) * 100)) : 0;
       document.getElementById('clues-bar').style.width = `${cluesPct}%`;
 
-      // Perdición fija: actual / máximo
       document.getElementById('doom-current').textContent = doomCurrent;
       document.getElementById('doom-max').textContent = doomMax;
 
@@ -356,6 +385,11 @@
       const doomPanel = document.getElementById('doom-panel');
       doomPanel.classList.toggle('danger', doomCurrent >= doomMax);
     });
+
+    function limpiarSesionGuardada() {
+      localStorage.removeItem(STORAGE_ROOM_KEY);
+      localStorage.removeItem(STORAGE_GAME_KEY);
+    }
 
     function cambiarJugadores(delta) {
       const next = Math.max(1, currentPlayers + delta);
