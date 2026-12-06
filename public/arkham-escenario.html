@@ -66,16 +66,16 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 20px;
-      max-width: 960px;
+      max-width: 1040px;
       width: 100%;
     }
     .panel {
       background: #18181c;
       border: 1px solid #2a2a35;
       border-radius: 16px;
-      padding: 24px 20px;
+      padding: 24px 18px;
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -99,7 +99,7 @@
     }
     .enemy-name-input {
       width: 100%;
-      max-width: 230px;
+      max-width: 240px;
       margin: 4px auto 8px;
       padding: 6px 10px;
       background: #121216;
@@ -136,10 +136,10 @@
       font-size: 2.1rem;
       font-weight: 700;
     }
-    .clues-panel .fraction .current { color: #66bb6a; }
+    .clues-panel .fraction .current { color: #ef5350; transition: color 0.2s ease; }
     .doom-panel .fraction .current { color: #ce93d8; }
     .doom-panel.danger .fraction .current { color: #ef5350; }
-    .enemy-panel .fraction .current { color: #66bb6a; }
+    .enemy-panel .fraction .current { color: #66bb6a; transition: color 0.2s ease; }
 
     .progress-track {
       width: 100%;
@@ -154,17 +154,32 @@
       width: 0%;
       transition: width 0.2s ease, background-color 0.2s ease;
     }
-    .clues-panel .progress-fill { background: #43a047; }
+
+    /* Colores inversos para Pistas (solo verde al 100%) */
+    .clues-panel .progress-fill.clues-red { background: #d32f2f; }
+    .clues-panel .progress-fill.clues-yellow { background: #fbc02d; }
+    .clues-panel .progress-fill.clues-orange { background: #ef6c00; }
+    .clues-panel .progress-fill.clues-green { background: #2e7d32; }
+
     .doom-panel .progress-fill { background: #8e24aa; }
     .doom-panel.danger .progress-fill { background: #e53935; }
+
+    /* Colores para Vida del Enemigo (51-100 verde, 26-50 amarillo, 0-25 rojo) */
     .enemy-panel .progress-fill.hp-green { background: #2e7d32; }
     .enemy-panel .progress-fill.hp-yellow { background: #fbc02d; }
     .enemy-panel .progress-fill.hp-red { background: #d32f2f; }
 
     .controls {
       display: flex;
-      gap: 12px;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .controls-row {
+      display: flex;
+      gap: 10px;
       justify-content: center;
+      flex-wrap: wrap;
     }
     button {
       border: none;
@@ -176,15 +191,23 @@
     }
     button:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn-step {
-      width: 64px;
-      height: 52px;
-      font-size: 1.6rem;
+      min-width: 52px;
+      height: 44px;
+      padding: 0 10px;
+      font-size: 1.05rem;
       background: #26262e;
       border: 1px solid #383844;
     }
+    .btn-step.main-step {
+      min-width: 62px;
+      height: 50px;
+      font-size: 1.45rem;
+    }
     .btn-plus-clue { background: #2e7d32; }
+    .btn-plus-clue.soft { background: #255d27; }
     .btn-plus-doom { background: #6a1b9a; }
     .btn-plus-enemy { background: #c62828; }
+    .btn-plus-enemy.soft { background: #9e2020; }
 
     .footer-config {
       margin-top: 18px;
@@ -276,7 +299,7 @@
   </div>
 
   <div class="grid">
-    <!-- RECUADRO DE PISTAS (ESCALA POR JUGADORES) -->
+    <!-- RECUADRO DE PISTAS (ESCALA POR JUGADORES, COLORES INVERSOS, VERDE SOLO AL 100%) -->
     <div class="panel clues-panel">
       <div>
         <h2>🔍 Pistas</h2>
@@ -286,12 +309,20 @@
         </div>
 
         <div class="progress-track">
-          <div class="progress-fill" id="clues-bar"></div>
+          <div class="progress-fill clues-red" id="clues-bar"></div>
         </div>
 
         <div class="controls">
-          <button class="btn-step" onclick="cambiar('clues', -1)">-</button>
-          <button class="btn-step btn-plus-clue" onclick="cambiar('clues', 1)">+</button>
+          <div class="controls-row">
+            <button class="btn-step" onclick="cambiar('clues', -5)">-5</button>
+            <button class="btn-step" onclick="cambiar('clues', -3)">-3</button>
+            <button class="btn-step main-step" onclick="cambiar('clues', -1)">-1</button>
+          </div>
+          <div class="controls-row">
+            <button class="btn-step main-step btn-plus-clue" onclick="cambiar('clues', 1)">+1</button>
+            <button class="btn-step btn-plus-clue soft" onclick="cambiar('clues', 3)">+3</button>
+            <button class="btn-step btn-plus-clue soft" onclick="cambiar('clues', 5)">+5</button>
+          </div>
         </div>
       </div>
 
@@ -321,7 +352,7 @@
       </div>
     </div>
 
-    <!-- RECUADRO DE PERDICIÓN (VALOR FIJO) -->
+    <!-- RECUADRO DE PERDICIÓN (VALOR FIJO, CONTROLES SIMPLES - / +) -->
     <div class="panel doom-panel" id="doom-panel">
       <div>
         <h2>🕯️ Perdición</h2>
@@ -335,8 +366,10 @@
         </div>
 
         <div class="controls">
-          <button class="btn-step" onclick="cambiar('doom', -1)">-</button>
-          <button class="btn-step btn-plus-doom" onclick="cambiar('doom', 1)">+</button>
+          <div class="controls-row">
+            <button class="btn-step main-step" onclick="cambiar('doom', -1)">-</button>
+            <button class="btn-step main-step btn-plus-doom" onclick="cambiar('doom', 1)">+</button>
+          </div>
         </div>
       </div>
 
@@ -388,8 +421,16 @@
         </div>
 
         <div class="controls">
-          <button class="btn-step" onclick="cambiarVidaEnemigo(-1)">-</button>
-          <button class="btn-step btn-plus-enemy" onclick="cambiarVidaEnemigo(1)">+</button>
+          <div class="controls-row">
+            <button class="btn-step" onclick="cambiarVidaEnemigo(-5)">-5</button>
+            <button class="btn-step" onclick="cambiarVidaEnemigo(-3)">-3</button>
+            <button class="btn-step main-step" onclick="cambiarVidaEnemigo(-1)">-1</button>
+          </div>
+          <div class="controls-row">
+            <button class="btn-step main-step btn-plus-enemy" onclick="cambiarVidaEnemigo(1)">+1</button>
+            <button class="btn-step btn-plus-enemy soft" onclick="cambiarVidaEnemigo(3)">+3</button>
+            <button class="btn-step btn-plus-enemy soft" onclick="cambiarVidaEnemigo(5)">+5</button>
+          </div>
         </div>
       </div>
 
@@ -443,7 +484,6 @@
     document.getElementById('room-label').textContent = `SALA: ${roomCode}`;
 
     let currentPlayers = 1;
-    // Vida del enemigo vacía al inicio: baseEnemyHp = null hasta que el usuario introduzca un número
     let enemyState = {
       name: '',
       baseHp: null,
@@ -473,6 +513,23 @@
       alert(message || 'La sala ha caducado tras 4 horas.');
       window.location.href = 'index.html';
     });
+
+    function obtenerEstiloPistas(current, max) {
+      if (max <= 0) {
+        return { pct: 0, barClass: 'clues-green', textColor: '#66bb6a' };
+      }
+      if (current >= max) {
+        return { pct: 100, barClass: 'clues-green', textColor: '#66bb6a' };
+      }
+      const pct = Math.max(0, Math.min(99, Math.round((current / max) * 100)));
+      if (pct >= 76) {
+        return { pct, barClass: 'clues-orange', textColor: '#ffa726' };
+      }
+      if (pct >= 51) {
+        return { pct, barClass: 'clues-yellow', textColor: '#fbc02d' };
+      }
+      return { pct, barClass: 'clues-red', textColor: '#ef5350' };
+    }
 
     function obtenerClaseBarraVida(pct) {
       if (pct >= 51) return 'hp-green';
@@ -613,7 +670,9 @@
         scaleDesc.textContent = `${baseClues} × ${currentPlayers} ${currentPlayers === 1 ? 'jugador' : 'jugadores'}`;
       }
 
-      document.getElementById('clues-current').textContent = cluesCurrent;
+      const cluesCurrentEl = document.getElementById('clues-current');
+      const cluesBarEl = document.getElementById('clues-bar');
+      cluesCurrentEl.textContent = cluesCurrent;
       document.getElementById('clues-max').textContent = cluesMax;
 
       const baseCluesInput = document.getElementById('base-clues-input');
@@ -621,8 +680,10 @@
         baseCluesInput.value = baseClues;
       }
 
-      const cluesPct = cluesMax > 0 ? Math.min(100, Math.round((cluesCurrent / cluesMax) * 100)) : 0;
-      document.getElementById('clues-bar').style.width = `${cluesPct}%`;
+      const cluesStyle = obtenerEstiloPistas(cluesCurrent, cluesMax);
+      cluesBarEl.style.width = `${cluesStyle.pct}%`;
+      cluesBarEl.className = `progress-fill ${cluesStyle.barClass}`;
+      cluesCurrentEl.style.color = cluesStyle.textColor;
 
       document.getElementById('doom-current').textContent = doomCurrent;
       document.getElementById('doom-max').textContent = doomMax;
@@ -644,7 +705,6 @@
         enemyState.baseHp = incoming.baseHp ?? null;
         enemyState.currentHp = incoming.currentHp ?? (enemyState.baseHp !== null ? enemyState.baseHp * currentPlayers : null);
       } else if (prevPlayers !== currentPlayers && enemyState.baseHp !== null) {
-        // Si cambia el número de jugadores y el servidor no reenvía enemy, reescalar la vida máxima
         enemyState.currentHp = enemyState.baseHp * currentPlayers;
       }
 
